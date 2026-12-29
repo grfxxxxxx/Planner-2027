@@ -65,7 +65,15 @@ button{touch-action:manipulation}
 @media(min-width:900px){#cad{display:flex}#cad>div{margin:auto;width:440px;max-width:440px;background:var(--card);border-radius:28px;padding:32px;box-shadow:0 24px 60px #17214d33}.arte{width:170px}#ini .arte{width:240px}}
 #prev{border:2px solid var(--line);border-radius:22px;padding:12px;margin:12px 0;text-align:left;background:radial-gradient(260px 180px at 100% 0,color-mix(in srgb,var(--p1) 45%,transparent),transparent),radial-gradient(240px 180px at 0 100%,color-mix(in srgb,var(--p2) 38%,transparent),transparent),var(--bg)}#prev div{border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--card)}#prev .h{background:linear-gradient(140deg,var(--a),#17214d);color:#fff;font-size:30px;font-weight:800}#prev i{display:block;height:8px;width:60%;border-radius:8px;background:var(--a);margin-top:6px}.op button{margin:0 4px 8px}
 select{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit}
-</style><link rel="manifest" href="manifest.json"></head><body><main id="app"></main><nav id="nav"></nav>
+html{background:var(--bg);-webkit-tap-highlight-color:transparent}body{background:transparent}
+@media(pointer:coarse){html{scrollbar-width:none}::-webkit-scrollbar{display:none}}
+#ini{background:radial-gradient(520px 420px at 80% 12%,#5b3fd8aa,transparent),radial-gradient(480px 420px at 10% 88%,#0fa98899,transparent),#101632;overflow:hidden}
+#ini .arte{filter:drop-shadow(0 0 34px #5b7bffaa)}#ini h1{letter-spacing:-.03em}
+#ini i{position:absolute;bottom:-12px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;animation:sobe 2.2s ease-out forwards}@keyframes sobe{20%{opacity:.7}to{transform:translateY(-75vh);opacity:0}}
+#ini .barra{width:150px;height:5px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:18px}#ini .barra b{display:block;height:100%;background:linear-gradient(90deg,#14c98b,#ffb020,#ff7a3d);transform-origin:left;animation:enche 2s ease-in-out forwards}@keyframes enche{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){#ini i{display:none}}
+@media(max-width:899px){body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(84px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 70%);pointer-events:none}nav{z-index:5}}
+</style><meta name="theme-color" content="#101632"><link rel="manifest" href="manifest.json"></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 const K='planner2027';
 const item=t=>({t,d:false});
@@ -226,11 +234,13 @@ document.addEventListener('submit',e=>{if(e.target.dataset.cad==null)return;cons
 document.addEventListener('click',e=>{if(e.target.closest('#tenho')){tab='Mais';fecha()}else if(e.target.closest('#edcad'))cadastro()});
 const AJ2=V.Mais;V.Mais=()=>AJ2()+'<h2>Cadastro</h2><button id="edcad">Editar nome e aniversário</button>';
 const arte=`<svg class="arte" viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none"><circle cx="100" cy="100" r="86" stroke="#ff7a3d" stroke-width="7" stroke-linecap="round" stroke-dasharray="150 390"/><circle cx="186" cy="100" r="9" fill="#ffb020"/></g><g class="g g2" fill="none"><circle cx="100" cy="100" r="70" stroke="#14c98b" stroke-width="6" stroke-linecap="round" stroke-dasharray="110 330"/><circle cx="30" cy="100" r="7" fill="#14c98b"/></g><circle cx="100" cy="100" r="52" fill="#2f4bd8"/><text x="100" y="118" text-anchor="middle" font-size="50" font-weight="800" fill="#fff">27</text></svg>`;
-function abertura(){const el=document.createElement('div');el.id='ini';el.innerHTML=`${arte}<h1>Planner 2027</h1><p>Seu ano, um dia de cada vez.</p>`;document.body.append(el);
-if(!calm)[...el.children].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(24px) scale(.9)'},{opacity:1,transform:'none'}],{duration:600,delay:i*220,easing:out,fill:'backwards'}));
-let foi=false;const sai=()=>{if(foi)return;foi=true;cadastro();if(calm){el.remove();return}el.animate([{opacity:1},{opacity:0,transform:'scale(1.08)'}],{duration:450,fill:'forwards'});setTimeout(()=>el.remove(),450)};el.onclick=sai;setTimeout(sai,2600)}
+function abertura(){const el=document.createElement('div');el.id='ini';const hr=new Date().getHours(),oi=S.cad?`${hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite'}, ${esc(S.name)}!`:'Seu ano, um dia de cada vez.';el.innerHTML=`${arte}<h1>Planner 2027</h1><p>${oi}</p><div class="barra"><b></b></div>`+Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%7)*.15}s"></i>`).join('');document.body.append(el);
+if(!calm)[...el.querySelectorAll(':scope>:not(i)')].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(24px) scale(.9)'},{opacity:1,transform:'none'}],{duration:600,delay:i*220,easing:out,fill:'backwards'}));
+let foi=false;const sai=()=>{if(foi)return;foi=true;if(!S.cad)cadastro();setTimeout(cor,480);if(calm){el.remove();return}el.animate([{opacity:1},{opacity:0,transform:'scale(1.08)'}],{duration:450,fill:'forwards'});setTimeout(()=>el.remove(),450)};el.onclick=sai;setTimeout(sai,2200)}
 const HJ=V.Hoje;V.Hoje=()=>(S.niver&&today().slice(5)==S.niver?`<div class="box"><p>🎂 Feliz aniversário, ${esc(S.name)}!</p></div>`:'')+HJ();
-if(!S.cad)abertura();
+const cor=()=>{let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}m.content=$('#ini')?'#101632':getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()};
+const D9=draw;draw=()=>{D9();cor()};matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',cor);
+abertura();cor();
 function perso(){const el=$('#cad'),ja=!!el.querySelector('#prev');draw();const nomes=Object.keys(FD),[p1,p2]=FD[S.fundo]||FD[nomes[0]];
 const op=(t,attr,lista,atual)=>`<p>${t}</p><div class="op">${lista.map(([v,n])=>`<button ${attr}="${v}" class="${v==atual?'p':''}">${n}</button>`).join('')}</div>`;
 el.innerHTML=`<div><h1>Do seu jeito</h1><div id="prev" style="--p1:${p1};--p2:${p2}"><div class="h">2027</div><div>${esc(S.name)}, é assim que vai ficar<i></i></div><div>✓ Beber água <button class="p" type="button" tabindex="-1">Botão</button></div></div>${op('Cor','data-pc',Object.entries(C),S.color||'')}${op('Fundo','data-pf',[['aba','Muda a cada aba'],...nomes.map(n=>[n,n])],S.fundo)}${op('Tema','data-pt',[['light','Claro'],['dark','Escuro']],S.theme)}<button class="p" id="pronto">Concluir</button></div>`;el.scrollTop=0;
