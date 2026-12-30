@@ -151,6 +151,7 @@ document.addEventListener('submit', (e) => {
   const k = e.target.dataset.g;
   if (!k || k == 'ex') return;
   const [a, b] = [...e.target.querySelectorAll('input')].map((i) => i.value.trim());
+  if (!a) return;
   if (k == 'streak') S.streaks.push({ n: a, from: today() });
   else if (k == 'name') S.name = a;
   else if (k == 'bk') {
@@ -273,7 +274,7 @@ const sequencias = () => {
     S.streaks
       .map((s, i) => {
         const n = Math.round((new Date(d) - new Date(s.from)) / 864e5);
-        return `<div class="row"><span>${esc(s.n)}: <b>${n} dias</b> (próxima marca: ${[7, 14, 30, 60, 90, 180, 365, 730].find((m) => m > n)})</span><button data-r="${i}">Zerar</button><button data-x="streaks.${i}" aria-label="Apagar">×</button></div>`;
+        return `<div class="row"><span>${esc(s.n)}: <b>${n} dias</b> (próxima marca: ${[7, 14, 30, 60, 90, 180, 365, 730].find((m) => m > n) || (Math.floor(n / 365) + 1) * 365})</span><button data-r="${i}">Zerar</button><button data-x="streaks.${i}" aria-label="Apagar">×</button></div>`;
       })
       .join('') || '<p>Conte dias seguidos, como “sem açúcar”.</p>',
   )}${frm('streak', inp('Nova sequência'), 'Criar')}`;
@@ -349,6 +350,7 @@ document.addEventListener('submit', (e) => {
     return;
   }
   const [h, t] = [...e.target.querySelectorAll('input')].map((i) => i.value.trim());
+  if (!h || !t) return;
   S.routine.push({ h, t });
   save();
   draw();
@@ -520,6 +522,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('submit', (e) => {
   if (e.target.dataset.g != 'ex') return;
   const [n, r] = [...e.target.querySelectorAll('input')].map((i) => i.value.trim());
+  if (!n || !r) return;
   S.wk[wd].push({ n, r, kg: 0 });
   save();
   draw();
@@ -680,6 +683,73 @@ async function apagarAparelho() {
   } catch (e) {}
   location.reload();
 }
+
+// ===== Instalar como app =====
+let pedido = null; // convite do Chrome/Edge
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iOS = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const dispensou = () => {
+  try {
+    return !!localStorage.getItem('plannerInstalarDepois');
+  } catch (e) {
+    return false;
+  }
+};
+const avisoInstalar = () =>
+  instalado() || dispensou()
+    ? ''
+    : `<div class="box"><p><b>📲 Instale o Planner</b><br>Abre direto da tela inicial, como um app.</p><p><button class="p" data-inst="sim">Instalar app</button> <button data-inst="nao">Agora não</button></p></div>`;
+const blocoInstalar = () =>
+  instalado() ? '' : `<h2>Instalar</h2><button class="p" data-inst="sim">Instalar app</button>`;
+function passos() {
+  const l = iOS()
+    ? [
+        'Abra este link no <b>Safari</b>.',
+        'Toque em <b>Compartilhar</b> (quadrado com seta ↑).',
+        'Escolha <b>Adicionar à Tela de Início</b>.',
+        'Abra pelo ícone novo e entre com Google.',
+      ]
+    : /Android/.test(navigator.userAgent)
+      ? [
+          'Abra este link no <b>Chrome</b>.',
+          'Toque no menu <b>⋮</b>.',
+          'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.',
+        ]
+      : [
+          'Abra este link no <b>Chrome</b> ou <b>Edge</b>.',
+          'Clique no ícone de <b>instalar</b> na barra de endereço, ou no menu do navegador.',
+          'Confirme em <b>Instalar</b>.',
+        ];
+  const d = document.createElement('dialog');
+  d.className = 'box';
+  d.style.cssText =
+    'max-width:340px;color:var(--ink);background:var(--bg);border:0;border-radius:20px;padding:20px';
+  d.innerHTML = `<h2 style="margin-top:0">Como instalar</h2><ol style="padding-left:20px;line-height:1.7">${l.map((x) => `<li>${x}</li>`).join('')}</ol><button class="p" data-ok>Entendi</button>`;
+  d.querySelector('[data-ok]').onclick = () => d.remove();
+  d.addEventListener('cancel', () => d.remove());
+  document.body.append(d);
+  d.showModal();
+}
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  pedido = e;
+});
+addEventListener('appinstalled', () => draw());
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-inst]')?.dataset.inst;
+  if (!a) return;
+  if (a == 'nao') {
+    try {
+      localStorage.setItem('plannerInstalarDepois', 1);
+    } catch (x) {}
+    draw();
+  } else if (pedido) {
+    pedido.prompt();
+    pedido = null;
+  } else passos();
+});
 
 // ===== Cadastro, aparência e abertura =====
 const C = { '': 'Azul', '#7b3fc4': 'Uva', '#14805e': 'Mata', '#b8457a': 'Pitanga', '#8a5a2b': 'Café' };
@@ -1149,6 +1219,7 @@ const V = {
     aniversario() +
     saudacao() +
     topoHoje() +
+    avisoInstalar() +
     agua() +
     resumoTreino() +
     habitos() +
@@ -1158,7 +1229,7 @@ const V = {
   Metas: () => B.Metas(),
   Dinheiro: () => B.Dinheiro() + dinheiroMes() + gastos(),
   Treino: () => treinoDia() + cargasAntigas() + observacoes() + evolucao(),
-  Mais: () => B.Mais() + ajustes() + botaoCadastro + lembretes(),
+  Mais: () => B.Mais() + ajustes() + botaoCadastro + lembretes() + blocoInstalar(),
 };
 function draw() {
   const sair = prepararSaida(),
