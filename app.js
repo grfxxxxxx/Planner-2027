@@ -51,7 +51,8 @@ const $ = (s) => document.querySelector(s),
   esc = (s) =>
     String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let tab = 'Hoje',
-  mo = new Date().getFullYear() < 2027 ? 0 : new Date().getMonth();
+  mo = new Date().getMonth(),
+  ano = new Date().getFullYear();
 const hrs = ([a, b]) => {
   const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
   return ((m(b) - m(a) + 1440) % 1440) / 60;
@@ -67,7 +68,7 @@ const box = (x) => `<div class="box">${x}</div>`,
   brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const frm = (k, f, l) => `<form data-g="${k}">${f}<button class="p">${l}</button></form>`,
   inp = (ph, t = 'text') => `<input type="${t}" required placeholder="${ph}" aria-label="${ph}">`;
-const M = () => '2027-' + String(mo + 1).padStart(2, '0');
+const M = () => ano + '-' + String(mo + 1).padStart(2, '0');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
   out = 'cubic-bezier(.2,.8,.2,1)';
 
@@ -79,7 +80,9 @@ document.addEventListener('click', (e) => {
   if (b.id == 'q') {
     S.q++;
   } else if (d.m) {
-    mo = (mo + +d.m + 12) % 12;
+    const x = new Date(ano, mo + +d.m);
+    mo = x.getMonth();
+    ano = x.getFullYear();
   } else if (d.t) {
     tab = d.t;
     scrollTo(0, 0);
@@ -207,11 +210,16 @@ const Q = [
   'Perdeu um dia? Volte no próximo.',
   'Meta sem próximo passo é só desejo.',
 ];
+// Primeiro dia com algum registro (não cria campo novo nos dados)
+const diaNoPlanner = () => {
+  const d = [S.log, S.ml, S.water, S.wkd, S.sleep, S.took, S.mood].flatMap((o) => Object.keys(o));
+  d.push(...S.spent.map((g) => g.d), today());
+  return Math.round((new Date(today()) - new Date(d.sort()[0])) / 864e5) + 1;
+};
 const topoHoje = () => {
   const n = new Date(),
-    ini = new Date(2027, 0, 1),
-    w = Math.floor((n - ini) / 6048e5);
-  return `<div class="hero"><h1>2027</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. ${n < ini ? 'O ano começa em ' + Math.ceil((ini - n) / 864e5) + ' dias.' : 'Cada quadrado é uma semana.'}</p>
+    w = Math.min(51, Math.floor((n - new Date(n.getFullYear(), 0, 1)) / 6048e5));
+  return `<div class="hero"><h1>${n.getFullYear()}</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Seu dia ${diaNoPlanner()} no planner. Cada quadrado é uma semana.</p>
 <div class="year" aria-hidden="true">${Array.from({ length: 52 }, (_, i) => `<i class="${i < w ? 'past' : i == w ? 'now' : ''}"></i>`).join('')}</div><p>“${Q[S.q % Q.length]}”</p><button class="p" id="q">Outra frase</button></div>`;
 };
 const agua = () => {
@@ -407,15 +415,18 @@ document.addEventListener('click', (e) => {
 
 // ===== Dinheiro =====
 const dinheiroMes = () => {
-  const v = Array.from({ length: 12 }, (_, i) => S.dep['2027-' + String(i + 1).padStart(2, '0')] || 0),
+  const v = Array.from(
+      { length: 12 },
+      (_, i) => S.dep[new Date().getFullYear() + '-' + String(i + 1).padStart(2, '0')] || 0,
+    ),
     mx = Math.max(1, ...v);
-  return `<h2>Atalhos</h2>${[50, 100, 250].map((x) => `<button data-$="${x}">+ R$ ${x}</button>`).join(' ')}<h2>Mês a mês em 2027</h2><div class="bars">${v.map((x, i) => `<div title="${brl(x)}"><i style="height:${(Math.max(0, x) / mx) * 80 + 3}px"></i>${'JFMAMJJASOND'[i]}</div>`).join('')}</div>`;
+  return `<h2>Atalhos</h2>${[50, 100, 250].map((x) => `<button data-$="${x}">+ R$ ${x}</button>`).join(' ')}<h2>Mês a mês em ${new Date().getFullYear()}</h2><div class="bars">${v.map((x, i) => `<div title="${brl(x)}"><i style="height:${(Math.max(0, x) / mx) * 80 + 3}px"></i>${'JFMAMJJASOND'[i]}</div>`).join('')}</div>`;
 };
 const dep = (v) => {
   v = Math.round(Math.max(v, -S.money) * 100) / 100;
-  const k = today().startsWith('2027') ? today().slice(0, 7) : null;
+  const k = today().slice(0, 7);
   S.money = Math.round((S.money + v) * 100) / 100;
-  if (k) S.dep[k] = (S.dep[k] || 0) + v;
+  S.dep[k] = (S.dep[k] || 0) + v;
 };
 const gastos = () => {
   const m = today().slice(0, 7),
@@ -694,7 +705,7 @@ function cadastro() {
     .map(([v, t]) => `<option value="${v}" ${(S.gen || '') == v ? 'selected' : ''}>${t}</option>`)
     .join(
       '',
-    )}</select><p>Quando é seu aniversário?</p><input type="number" name="d" min="1" max="31" placeholder="Dia" aria-label="Dia" value="${dd ? +dd : ''}"><input type="number" name="m" min="1" max="12" placeholder="Mês" aria-label="Mês" value="${mm ? +mm : ''}">${S.cad ? '' : '<p>Qual sua principal meta para 2027?</p><input type="text" name="g" maxlength="60" placeholder="Ex.: ler 12 livros" aria-label="Meta principal">'}<p>Quanta água quer beber por dia? (ml)</p><input type="number" name="a" min="200" max="6000" step="100" value="${S.n.ml || 2000}" aria-label="Água por dia em ml"><button class="p">${S.cad ? 'Salvar' : 'Começar'}</button></form>${S.cad ? '' : '<button id="tenho">Já tenho uma cópia dos dados</button>'}</div>`;
+    )}</select><p>Quando é seu aniversário?</p><input type="number" name="d" min="1" max="31" placeholder="Dia" aria-label="Dia" value="${dd ? +dd : ''}"><input type="number" name="m" min="1" max="12" placeholder="Mês" aria-label="Mês" value="${mm ? +mm : ''}">${S.cad ? '' : '<p>Qual sua principal meta?</p><input type="text" name="g" maxlength="60" placeholder="Ex.: ler 12 livros" aria-label="Meta principal">'}<p>Quanta água quer beber por dia? (ml)</p><input type="number" name="a" min="200" max="6000" step="100" value="${S.n.ml || 2000}" aria-label="Água por dia em ml"><button class="p">${S.cad ? 'Salvar' : 'Começar'}</button></form>${S.cad ? '' : '<button id="tenho">Já tenho uma cópia dos dados</button>'}</div>`;
   document.body.append(el);
   if (!calm) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
@@ -1074,12 +1085,12 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', cor);
 // ===== Telas e desenho =====
 const B = {
   Semana() {
-    const first = (new Date(2027, mo, 1).getDay() + 6) % 7,
-      len = new Date(2027, mo + 1, 0).getDate();
-    const cal = `<h2>${new Date(2027, mo).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2><div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<b>${x}</b>`).join('')}${'<i></i>'.repeat(first)}${Array.from(
+    const first = (new Date(ano, mo, 1).getDay() + 6) % 7,
+      len = new Date(ano, mo + 1, 0).getDate();
+    const cal = `<h2>${new Date(ano, mo).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2><div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<b>${x}</b>`).join('')}${'<i></i>'.repeat(first)}${Array.from(
       { length: len },
       (_, i) => {
-        const k = new Date(2027, mo, i + 1).toLocaleDateString('sv');
+        const k = new Date(ano, mo, i + 1).toLocaleDateString('sv');
         return `<span class="${(S.log[k] || []).length ? 'm' : ''} ${k == today() ? 't' : ''}">${i + 1}</span>`;
       },
     ).join(
