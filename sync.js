@@ -51,6 +51,7 @@ onAuthStateChanged(auth,u=>{
   draw();
 });
 setInterval(envia,3000);
+window.sairDaNuvem=async()=>{if(!user)return;await envia();await signOut(auth)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)envia()});
 
 const base=draw;
