@@ -777,3 +777,25 @@ form.treino input{width:100%;box-sizing:border-box}
 .previsao{display:flex;flex-direction:column;padding:4px;margin:4px 0 0}
 .previsao[hidden]{display:none}
 .previsao button{border:0;text-align:left;width:100%;padding:11px 12px}
+
+/* fichas de escola e remédio */
+form.ficha{flex-direction:column;align-items:stretch;gap:12px}
+.ficha label,.data>span{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600}
+.ficha input,.data>button{width:100%;box-sizing:border-box;min-height:46px;font-size:1rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.data{display:flex;flex-direction:column;gap:4px;min-width:0}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.opcao{flex:1}
+.ficha .opcao input{position:absolute;opacity:0;width:1px;min-height:0}
+.opcao span{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.opcao input:checked+span{background:var(--a);color:var(--on);border-color:var(--a)}
+.opcao input:focus-visible+span{outline:2px solid var(--a);outline-offset:2px}
+.mini{padding:8px;margin:0}
+.mini[hidden]{display:none}
+.mini .topo{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
+.mini .topo b::first-letter{text-transform:uppercase}
+.mini .topo b{display:block}
+.grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;margin:6px 0}
+.grade button{padding:7px 0;border:0;min-width:0;font-size:.85rem}
+.grade button.hoje{outline:2px solid var(--a)}
+.duas .data .mini{width:min(300px,80vw)}
+.duas .data:last-child .mini{align-self:flex-end}

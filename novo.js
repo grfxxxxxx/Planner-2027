@@ -114,10 +114,46 @@ function escola() {
         ) + (x.rev || []).map((r, j) => row(r, `escola.${i}.rev.${j}`, `escola.${i}.rev.${j}`)).join(''),
     )
     .join('');
-  return `<h2>Escola</h2><form data-nf="escola"><select name="tipo" aria-label="Tipo"><option>Tarefa</option><option>Prova</option></select>${campo('mat', 'Matéria', 'type="text" required')}${campo('n', 'Nome (tarefa)')}${campo('prazo', 'Prazo', 'type="datetime-local" required')}${campo('rev', 'Revisão: tópicos com vírgula')}<button class="p">Adicionar</button></form>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
+  return `<h2>Escola</h2><form class="ficha" data-nf="escola"><div class="chips tipos">${['Tarefa', 'Prova'].map((t, i) => `<label class="opcao"><input type="radio" name="tipo" value="${t}" ${i ? '' : 'checked'}><span>${i ? '📝' : '📚'} ${t}</span></label>`).join('')}</div>
+<label>Matéria${campo('mat', 'Ex.: Física', 'type="text" required')}</label><label>O que é? (opcional)${campo('n', 'Ex.: lista de exercícios')}</label>
+${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}<label>Horário${campo('hora', 'Horário', 'type="time" value="07:00" required')}</label><label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
 }
+// ----- calendário para escolher datas -----
+const br = (d) => d.split('-').reverse().join('/');
+const data = (name, rotulo, valor, vazio) =>
+  `<div class="data" data-vazio="${vazio}"><span>${rotulo}</span><button type="button" data-abre>📅 ${valor ? br(valor) : vazio}</button><input type="hidden" name="${name}" value="${valor}"><div class="box mini" hidden></div></div>`;
+function mes(caixa, ref) {
+  const [a, m] = ref.split('-').map(Number),
+    ini = new Date(a, m - 1, 1),
+    sel = caixa.parentElement.querySelector('input').value;
+  const iso = (d) => d.toLocaleDateString('sv');
+  const dias = Array.from({ length: new Date(a, m, 0).getDate() }, (_, i) => iso(new Date(a, m - 1, i + 1)));
+  caixa.innerHTML = `<div class="topo"><button type="button" data-mes="${iso(new Date(a, m - 2, 1))}" aria-label="Mês anterior">‹</button><b>${ini.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</b><button type="button" data-mes="${iso(new Date(a, m, 1))}" aria-label="Próximo mês">›</button></div>
+<div class="grade">${[...'DSTQQSS'].map((x) => `<small>${x}</small>`).join('')}${'<i></i>'.repeat(ini.getDay())}${dias.map((d) => `<button type="button" data-dia="${d}" class="${d == sel ? 'p' : d == today() ? 'hoje' : ''}">${+d.slice(8)}</button>`).join('')}</div>
+<button type="button" data-dia="">${caixa.parentElement.dataset.vazio == 'Sem data final' ? 'Sem data final' : 'Limpar'}</button>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-abre],[data-mes],[data-dia]');
+  const bloco = b?.closest('.data');
+  if (!bloco) return;
+  const caixa = bloco.querySelector('.mini'),
+    input = bloco.querySelector('input');
+  if (b.dataset.mes) return mes(caixa, b.dataset.mes);
+  if (b.dataset.dia != null) {
+    input.value = b.dataset.dia;
+    bloco.querySelector('[data-abre]').textContent =
+      '📅 ' + (input.value ? br(input.value) : bloco.dataset.vazio);
+    caixa.hidden = true;
+    return;
+  }
+  caixa.hidden = !caixa.hidden;
+  if (!caixa.hidden) mes(caixa, input.value || today());
+});
+
 const medsDoDia = (d) =>
-  S.meds.flatMap((m, i) => (!m.ate || d <= m.ate ? m.h.map((h) => ({ m, i, h, k: m.n + '@' + h })) : []));
+  S.meds.flatMap((m, i) =>
+    (!m.ini || d >= m.ini) && (!m.ate || d <= m.ate) ? m.h.map((h) => ({ m, i, h, k: m.n + '@' + h })) : [],
+  );
 function remedios() {
   const d = today(),
     tomou = S.took[d] || [];
@@ -128,7 +164,8 @@ function remedios() {
           `<div class="row"><button class="${tomou.includes(x.k) ? 'p' : ''}" data-dose="${esc(x.k)}">${tomou.includes(x.k) ? '✓' : 'Tomar'}</button><span><b>${esc(x.m.n)}</b> ${x.h}${x.m.ate ? ' · até ' + x.m.ate.split('-').reverse().join('/') : ''}</span>${apagar('meds.' + x.i)}</div>`,
       )
       .join('') || '<p>Nenhum medicamento ativo.</p>',
-  )}${S.meds.map((m, i) => (m.ate && m.ate < d ? `<div class="row done"><span>${esc(m.n)} · encerrado</span>${apagar('meds.' + i)}</div>` : '')).join('')}<form data-nf="med">${campo('n', 'Nome', 'type="text" required')}${campo('h', 'Horários: 08:00, 20:00', 'type="text" required')}<label>Até (vazio = contínuo) ${campo('ate', 'Até', 'type="date"')}</label><button class="p">Adicionar</button></form>`;
+  )}${S.meds.map((m, i) => ((m.ate && m.ate < d) || m.ini > d ? `<div class="row done"><span>${esc(m.n)} · ${m.ini > d ? 'começa em ' + br(m.ini) : 'encerrado'}</span>${apagar('meds.' + i)}</div>` : '')).join('')}<form class="ficha" data-nf="med"><label>Nome do remédio${campo('n', 'Ex.: Vitamina D', 'type="text" required')}</label><label>Horários${campo('h', 'Ex.: 08:00, 20:00', 'type="text" inputmode="text" required')}</label>
+<div class="duas">${data('ini', 'Começou em', today(), 'Escolher')}${data('ate', 'Vai até', '', 'Sem data final')}</div><button class="p">Adicionar</button></form>`;
 }
 const habitosProntos = () =>
   `<p>${HABITOS.filter((h) => !S.habits.includes(h))
@@ -245,13 +282,14 @@ document.addEventListener('submit', (e) => {
       ...(ex.length && { ex }),
     });
   }
+  if (tipo == 'escola' && !v.dia) return alert('Escolha o dia no calendário.');
   if (tipo == 'escola' && v.mat)
     S.escola.push({
       id: novoId(),
       tipo: v.tipo,
       mat: v.mat,
       n: v.n,
-      prazo: v.prazo,
+      prazo: v.dia + 'T' + v.hora,
       d: false,
       rev: v.rev
         .split(',')
@@ -261,10 +299,11 @@ document.addEventListener('submit', (e) => {
     });
   if (tipo == 'med') {
     const h = (v.h.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/g) || []).map((x) => x.padStart(5, '0'));
+    if (v.ate && v.ate < v.ini) return alert('A data final é antes do começo.');
     if (!v.n || !h.length) return alert('Escreva o horário assim: 08:00');
     const m = S.meds.find((x) => x.n.toLowerCase() == v.n.toLowerCase());
-    if (m) Object.assign(m, { h: [...new Set([...m.h, ...h])].sort(), ate: v.ate });
-    else S.meds.push({ n: v.n, h, ate: v.ate });
+    if (m) Object.assign(m, { h: [...new Set([...m.h, ...h])].sort(), ini: v.ini, ate: v.ate });
+    else S.meds.push({ n: v.n, h, ini: v.ini, ate: v.ate });
   }
   save();
   draw();
