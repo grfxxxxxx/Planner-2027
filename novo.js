@@ -1,22 +1,77 @@
 // Treino por tipo, escola, medicamentos, hábitos prontos e avisos
-const TIPOS = ['Corrida', 'Musculação', 'Jiu-Jitsu'];
+const TIPOS = { Corrida: '🏃', Musculação: '🏋️', Outro: '✏️' };
+const EXERCICIOS = {
+  Peito: ['Supino reto', 'Supino inclinado', 'Crucifixo', 'Peck deck', 'Flexão'],
+  Costas: ['Puxada frontal', 'Remada curvada', 'Remada baixa', 'Barra fixa', 'Levantamento terra'],
+  Pernas: ['Agachamento', 'Leg press', 'Cadeira extensora', 'Mesa flexora', 'Panturrilha', 'Stiff'],
+  Ombro: ['Desenvolvimento', 'Elevação lateral', 'Elevação frontal', 'Crucifixo inverso', 'Encolhimento'],
+  Braço: ['Rosca direta', 'Rosca martelo', 'Tríceps pulley', 'Tríceps testa', 'Rosca punho'],
+  Abdômen: ['Abdominal', 'Prancha', 'Elevação de pernas'],
+};
 const HABITOS = ['Beber água', 'Ler 20 min', 'Alongar', 'Dormir cedo', 'Estudar', 'Meditar'];
-let tipoSel = TIPOS[0];
+let tipoSel = 'Corrida';
 try {
   tipoSel = localStorage.getItem('plannerTipo') || tipoSel;
 } catch (e) {}
+if (!TIPOS[tipoSel]) tipoSel = 'Corrida';
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const campo = (name, ph, extra = 'type="text"') =>
   `<input name="${name}" placeholder="${ph}" aria-label="${ph}" ${extra}>`;
 const apagar = (p) => `<button data-x="${p}" aria-label="Apagar">×</button>`;
 
+const chip = (ex) => `<button type="button" data-ag="${ex}" aria-pressed="false">${ex}</button>`;
+const OUTROS = [
+  'Natação',
+  'Caminhada',
+  'Ciclismo',
+  'Futebol',
+  'Vôlei',
+  'Basquete',
+  'Dança',
+  'Yoga',
+  'Pilates',
+  'Alongamento',
+  'Calistenia',
+  'Luta',
+  'Escalada',
+  'Skate',
+];
+const semAcento = (t) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+// sugestões: lista pronta + o que a pessoa já registrou antes
+function sugestoes(tipo) {
+  const l =
+    tipo == 'ex'
+      ? [
+          ...Object.values(EXERCICIOS).flat(),
+          ...Object.keys(S.hist),
+          ...S.ativ.flatMap((a) => (a.ex || []).map((x) => x.nome || x.n)),
+        ]
+      : [...OUTROS, ...S.ativ.map((a) => a.tipo).filter((t) => !TIPOS[t])];
+  return [...new Map(l.map((x) => [semAcento(x), x])).values()];
+}
+const comPrevisao = (tipo, input) =>
+  `<div>${input}<div class="box previsao" data-previsao="${tipo}" hidden></div></div>`;
+const musculos =
+  () => `${comPrevisao('ex', '<input type="text" data-busca="ex" placeholder="Digite o exercício…" aria-label="Digite o exercício" autocomplete="off" enterkeyhint="done">')}<p class="dica">1. Escolha a área</p><div class="chips">${Object.keys(
+    EXERCICIOS,
+  )
+    .map((a) => `<button type="button" data-area="${a}">${a}</button>`)
+    .join('')}</div>
+${Object.entries(EXERCICIOS)
+  .map(
+    ([a, l]) =>
+      `<div data-grupo="${a}" hidden><p class="dica">2. Toque nos exercícios que fez</p><div class="chips">${l.map(chip).join('')}</div></div>`,
+  )
+  .join('')}<div id="feitos"></div>`;
 function registrarTreino() {
-  const tipos = [...TIPOS, ...S.presets];
-  if (!tipos.includes(tipoSel)) tipoSel = TIPOS[0];
-  const c = tipoSel == 'Corrida';
-  const chips = tipos
-    .map((t) => `<button class="${t == tipoSel ? 'p' : ''}" data-tp="${esc(t)}">${esc(t)}</button>`)
-    .join(' ');
+  const botoes = Object.entries(TIPOS)
+    .map(([t, i]) => `<button class="${t == tipoSel ? 'p' : ''}" data-tp="${t}">${i}<br>${t}</button>`)
+    .join('');
   const lista = S.ativ
     .map((a, i) => [a, i])
     .sort((x, y) => y[0].d.localeCompare(x[0].d))
@@ -26,8 +81,23 @@ function registrarTreino() {
         `<div class="row"><span><b>${esc(a.tipo)}</b> ${a.d.split('-').reverse().slice(0, 2).join('/')}<br>${a.min} min${a.km ? ` · ${a.km} km · ${(a.min / a.km).toFixed(1)} min/km` : ''}${a.fc ? ` · ${a.fc} bpm` : ''}${(a.ex || []).map((x) => '<br>' + esc(x.n)).join('')}</span>${apagar('ativ.' + i)}</div>`,
     )
     .join('');
-  return `<h2>Registrar treino</h2><p>${chips}${S.presets.includes(tipoSel) ? ` <button data-x="presets.${S.presets.indexOf(tipoSel)}" aria-label="Apagar tipo ${esc(tipoSel)}">× apagar tipo</button>` : ''}</p><form data-nf="ativ">${c ? campo('km', 'km', 'type="number" step="0.01" min="0.01" required') : ''}${campo('min', 'minutos', 'type="number" min="1" required')}${c ? campo('fc', 'FC (opcional)', 'type="number" min="30"') : ''}<button class="p">Registrar</button>${tipoSel == 'Musculação' ? '<details><summary>Especificar exercícios</summary><textarea name="ex" placeholder="Um por linha: Supino 4x8 60" aria-label="Exercícios"></textarea></details>' : ''}</form>
-<form data-nf="preset">${campo('n', 'Novo tipo: grip, core…', 'type="text" required')}<button>Criar</button></form>${box(lista || '<p>Nenhum treino registrado.</p>')}<p><label>Importar do relógio (arquivo GPX): <input type="file" accept=".gpx" data-gpx></label></p>`;
+  const min = campo('min', 'Quantos minutos?', 'type="number" min="1" required');
+  const meio =
+    tipoSel == 'Corrida'
+      ? campo('km', 'Quantos km?', 'type="number" step="0.01" min="0.01" required') +
+        min +
+        campo('fc', 'Batimentos (opcional)', 'type="number" min="30"')
+      : tipoSel == 'Outro'
+        ? comPrevisao(
+            'outro',
+            campo(
+              'qual',
+              'Qual exercício? Ex.: natação',
+              'type="text" required autocomplete="off" data-busca="outro"',
+            ),
+          ) + min
+        : min + musculos();
+  return `<h1>Treinos</h1><h2>Registrar treino</h2><div class="chips tipos">${botoes}</div><form class="treino" data-nf="ativ">${meio}<button class="p">Salvar treino</button></form>${box(lista || '<p>Nenhum treino registrado.</p>')}`;
 }
 function escola() {
   const itens = S.escola.map((x, i) => [x, i]).sort((a, b) => a[0].prazo.localeCompare(b[0].prazo));
@@ -155,26 +225,25 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, x.trim()]));
   if (tipo == 'ativ') {
-    const ex = (v.ex || '')
-      .split('\n')
-      .filter((l) => l.trim())
-      .map((l) => {
-        const m = l.match(/^(.*?)\s+(\d+)\s*x\s*(\d+)(?:\s+([\d.,]+))?/);
-        return m
-          ? { n: l.trim(), nome: m[1], s: +m[2], r: +m[3], kg: m[4] ? +m[4].replace(',', '.') : null }
-          : { n: l.trim() };
-      });
+    const ex = [...e.target.querySelectorAll('[data-nome]')].map((l) => {
+      const [series, reps, kg] = [...l.querySelectorAll('input')].map((i) => +i.value || 0);
+      const nome = l.dataset.nome;
+      if (kg) anota(nome, kg); // entra no gráfico de cargas
+      return {
+        n: nome + (series && reps ? ` ${series}x${reps}` : '') + (kg ? ` · ${kg} kg` : ''),
+        nome,
+        s: series,
+        r: reps,
+        kg: kg || null,
+      };
+    });
     return registrar({
-      tipo: tipoSel,
+      tipo: tipoSel == 'Outro' ? v.qual : tipoSel,
       min: +v.min,
       ...(v.km && { km: +v.km }),
       ...(v.fc && { fc: +v.fc }),
       ...(ex.length && { ex }),
     });
-  }
-  if (tipo == 'preset' && v.n) {
-    if (![...TIPOS, ...S.presets].includes(v.n)) S.presets.push(v.n);
-    tipoSel = v.n;
   }
   if (tipo == 'escola' && v.mat)
     S.escola.push({
@@ -222,32 +291,65 @@ document.addEventListener('click', async (e) => {
   save();
   draw();
 });
-document.addEventListener('change', async (e) => {
-  if (e.target.dataset.gpx == null || !e.target.files[0]) return;
-  const x = new DOMParser().parseFromString(await e.target.files[0].text(), 'text/xml');
-  const p = [...x.getElementsByTagName('trkpt')].map((n) => ({
-    a: (n.getAttribute('lat') * Math.PI) / 180,
-    o: (n.getAttribute('lon') * Math.PI) / 180,
-    t: Date.parse(n.getElementsByTagName('time')[0]?.textContent),
-  }));
-  let km = 0;
-  for (let i = 1; i < p.length; i++)
-    km +=
-      12742 *
-      Math.asin(
-        Math.sqrt(
-          Math.sin((p[i].a - p[i - 1].a) / 2) ** 2 +
-            Math.cos(p[i].a) * Math.cos(p[i - 1].a) * Math.sin((p[i].o - p[i - 1].o) / 2) ** 2,
-        ),
-      );
-  const min = Math.round((p.at(-1)?.t - p[0]?.t) / 6e4);
-  if (!(min > 0)) return alert('Não li o arquivo. Registre à mão.');
-  registrar({
-    tipo: 'Corrida',
-    min,
-    km: +km.toFixed(2),
-    d: new Date(p[0].t).toLocaleDateString('sv'),
-    fonte: 'gpx',
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-area],[data-ag]');
+  if (!b) return;
+  const f = b.closest('form');
+  if (b.dataset.area) {
+    f.querySelectorAll('[data-area]').forEach((x) => x.classList.toggle('p', x == b));
+    f.querySelectorAll('[data-grupo]').forEach((g) => (g.hidden = g.dataset.grupo != b.dataset.area));
+    return;
+  }
+  alternar(f, b.dataset.ag);
+});
+// marca ou desmarca um exercício (vale pra toque e pra digitação)
+function alternar(f, nome) {
+  const ja = [...f.querySelectorAll('[data-nome]')].find((x) => x.dataset.nome == nome);
+  f.querySelectorAll('[data-ag]').forEach((b) => {
+    if (b.dataset.ag != nome) return;
+    b.classList.toggle('p', !ja);
+    b.setAttribute('aria-pressed', !ja);
   });
+  if (ja) return ja.remove();
+  const num = (rotulo, valor) =>
+    `<label>${rotulo}<input type="number" min="0" step="any" inputmode="decimal" value="${valor}"></label>`;
+  f.querySelector('#feitos').insertAdjacentHTML(
+    'beforeend',
+    `<div class="box serie" data-nome="${esc(nome)}"><b>${esc(nome)}</b>${num('Séries', 3)}${num('Reps', 10)}${num('Kg', '')}</div>`,
+  );
+}
+function escolher(input, nome) {
+  const f = input.closest('form');
+  input.closest('form').querySelector(`[data-previsao="${input.dataset.busca}"]`).hidden = true;
+  if (input.dataset.busca == 'outro') return (input.value = nome);
+  input.value = '';
+  if (![...f.querySelectorAll('[data-nome]')].some((x) => x.dataset.nome == nome)) alternar(f, nome);
+}
+document.addEventListener('input', (e) => {
+  const tipo = e.target.dataset.busca;
+  if (!tipo) return;
+  const caixa = e.target.closest('form').querySelector(`[data-previsao="${tipo}"]`),
+    q = semAcento(e.target.value);
+  const todas = sugestoes(tipo);
+  // primeiro quem começa com o que foi digitado
+  const achou = todas
+    .filter((x) => semAcento(x).includes(q))
+    .sort((a, b) => semAcento(b).startsWith(q) - semAcento(a).startsWith(q))
+    .slice(0, 5);
+  if (q && tipo == 'ex' && !todas.some((x) => semAcento(x) == q)) achou.push(e.target.value.trim());
+  caixa.hidden = !q || !achou.length;
+  caixa.innerHTML = achou
+    .map((x) => `<button type="button" data-sug="${esc(x)}">${esc(x)}</button>`)
+    .join('');
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sug]');
+  if (b) escolher(b.closest('.previsao').parentElement.querySelector('[data-busca]'), b.dataset.sug);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key != 'Enter' || e.target.dataset.busca != 'ex') return;
+  e.preventDefault(); // Enter adiciona o exercício, não salva o treino
+  const primeiro = e.target.parentElement.querySelector('[data-sug]');
+  if (e.target.value.trim() && primeiro) escolher(e.target, primeiro.dataset.sug);
 });
 setInterval(checarAvisos, 30000);

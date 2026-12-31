@@ -764,3 +764,16 @@ body {
     z-index: 5;
   }
 }
+
+/* registrar treino */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tipos button{flex:1;min-width:90px;padding:14px 8px;line-height:1.6;font-weight:600}
+form.treino{flex-direction:column;align-items:stretch}
+form.treino input{width:100%;box-sizing:border-box}
+.dica{margin:6px 0 0;opacity:.75}
+.serie{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin:8px 0}
+.serie b{grid-column:1/-1}
+.serie label{font-size:.8rem}
+.previsao{display:flex;flex-direction:column;padding:4px;margin:4px 0 0}
+.previsao[hidden]{display:none}
+.previsao button{border:0;text-align:left;width:100%;padding:11px 12px}
