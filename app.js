@@ -38,6 +38,10 @@ for (const [k, v] of Object.entries({
   fundo: 'aba',
   lemb: ['10:00', '14:30', '17:30', '15:00', '21:15'],
   hist: {},
+  ativ: [],
+  presets: [],
+  meds: [],
+  escola: [],
 }))
   if (!S[k]) S[k] = v;
 const save = () => {
@@ -108,6 +112,7 @@ document.addEventListener('change', (e) => {
   if (!c) return;
   const [k, a, b] = c.split('.'),
     v = e.target.checked;
+  if (k == 'escola') at(c.split('.')).d = v;
   if (k == 't') S.tasks[a].d = v;
   if (k == 'w') S.week[a][b].d = v;
   if (k == 'g') S.goals[a].s[b].d = v;
@@ -214,7 +219,7 @@ const Q = [
 // Primeiro dia com algum registro (não cria campo novo nos dados)
 const diaNoPlanner = () => {
   const d = [S.log, S.ml, S.water, S.wkd, S.sleep, S.took, S.mood].flatMap((o) => Object.keys(o));
-  d.push(...S.spent.map((g) => g.d), today());
+  d.push(...S.spent.map((g) => g.d), ...S.ativ.map((x) => x.d), today());
   return Math.round((new Date(today()) - new Date(d.sort()[0])) / 864e5) + 1;
 };
 const topoHoje = () => {
@@ -578,6 +583,7 @@ const evolucao = () => `<h2>Evolução das cargas</h2><div id="hist">${evo()}</d
 function diasDeTreino() {
   const dias = new Set(Object.keys(S.wkd).filter((k) => S.wkd[k].length));
   for (const k in S.log) if (S.log[k].some((x) => /treino|corrida/i.test(x))) dias.add(k);
+  S.ativ.forEach((a) => dias.add(a.d));
   return [...dias];
 }
 function semanaTreino() {
@@ -661,17 +667,10 @@ document.addEventListener('click', (e) => {
       'END:VEVENT',
     ].join('\r\n'),
   );
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(
-    new Blob(
-      [['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Planner 2027//PT', ...ev, 'END:VCALENDAR'].join('\r\n')],
-      { type: 'text/calendar' },
-    ),
+  baixarCalendario(
+    ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Planner 2027//PT', ...ev, 'END:VCALENDAR'],
+    'lembretes-planner.ics',
   );
-  a.download = 'lembretes-planner.ics';
-  document.body.append(a);
-  a.click();
-  a.remove();
 });
 // Apaga só este aparelho. Sai da conta antes, pra nuvem não ser sobrescrita nem voltar na hora.
 async function apagarAparelho() {
@@ -679,7 +678,9 @@ async function apagarAparelho() {
     await Promise.race([window.sairDaNuvem?.(), new Promise((ok) => setTimeout(ok, 4000))]);
   } catch (e) {}
   try {
-    [K, 'plannerSync', 'plannerAntes'].forEach((k) => localStorage.removeItem(k));
+    [K, 'plannerSync', 'plannerAntes', 'plannerAvisados', 'plannerTipo'].forEach((k) =>
+      localStorage.removeItem(k),
+    );
   } catch (e) {}
   location.reload();
 }
@@ -1222,14 +1223,17 @@ const V = {
     avisoInstalar() +
     agua() +
     resumoTreino() +
+    escola() +
+    remedios() +
     habitos() +
+    habitosProntos() +
     tarefas() +
     `<details ${S.more ? 'open' : ''}><summary>Mais do seu dia</summary>${sono() + suplementos() + rotina() + humor() + sequencias() + dica()}</details>`,
   Semana: () => B.Semana() + mesNumeros() + revisao(),
   Metas: () => B.Metas(),
   Dinheiro: () => B.Dinheiro() + dinheiroMes() + gastos(),
-  Treino: () => treinoDia() + cargasAntigas() + observacoes() + evolucao(),
-  Mais: () => B.Mais() + ajustes() + botaoCadastro + lembretes() + blocoInstalar(),
+  Treino: () => registrarTreino() + treinoDia() + cargasAntigas() + observacoes() + evolucao(),
+  Mais: () => B.Mais() + ajustes() + botaoCadastro + lembretes() + blocoAvisos() + blocoInstalar(),
 };
 function draw() {
   const sair = prepararSaida(),

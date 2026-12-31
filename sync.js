@@ -24,7 +24,7 @@ const POSICAO=['week','wk','names','lemb']; // listas em que a posição importa
 function porChave(a){
   const m=new Map(),n={};
   for(const x of a){
-    const k=typeof x!=='object'?String(x):Array.isArray(x)?x[0]:[x.t,x.n,x.h,x.d&&x.v!=null?x.d+x.v:''].join('|');
+    const k=typeof x!=='object'?String(x):x.id?x.id:Array.isArray(x)?x[0]:[x.t,x.n,x.h,x.d&&x.v!=null?x.d+x.v:''].join('|');
     n[k]=(n[k]||0)+1;m.set(k+'#'+n[k],x);
   }
   return m;
