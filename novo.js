@@ -247,6 +247,101 @@ function baixarCalendario(linhas, nome) {
   a.remove();
 }
 
+// ----- dinheiro: lançar e relatório do mês -----
+const CATS = {
+  Delivery: '🛵',
+  Mercado: '🛒',
+  Transporte: '🚌',
+  Lazer: '🎮',
+  Estudos: '📚',
+  Saúde: '💊',
+  Compras: '🛍️',
+  Outros: '📦',
+};
+const CORES = [
+  '#e4572e',
+  '#2e4bd8',
+  '#17a398',
+  '#f3a712',
+  '#8e5cd9',
+  '#d6498f',
+  '#5b8c3a',
+  '#7a869a',
+  '#8b5e3c',
+];
+let mesRel = ''; // vazio = mês atual
+const opcao = (name, valor, texto, marcado) =>
+  `<label class="opcao"><input type="radio" name="${name}" value="${valor}" ${marcado ? 'checked' : ''}><span>${texto}</span></label>`;
+const lancar =
+  () => `<h2>Anotar gasto</h2><form class="ficha" data-nf="gasto"><div class="chips">${Object.entries(CATS)
+    .map(([c, i], k) => opcao('cat', c, i + ' ' + c, !k))
+    .join(
+      '',
+    )}</div><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>Detalhe (opcional)${campo('t', 'Ex.: pizza')}</label><button class="p">Anotar gasto</button></form>
+<h2>Entrou dinheiro</h2><form class="ficha" data-nf="ganho"><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>De onde veio (opcional)${campo('t', 'Ex.: mesada, salário')}</label><button class="p">Anotar entrada</button></form>`;
+const categoria = (g) => g.cat || (g.t.startsWith('Retirada:') ? 'Do guardado' : 'Outros');
+function pizza(itens, total) {
+  let ang = -Math.PI / 2;
+  const ponto = (a, cx, cy) => `${(cx + 90 * Math.cos(a)).toFixed(2)} ${(cy + 90 * Math.sin(a)).toFixed(2)}`;
+  const fatias = itens.map(([nome, v], i) => {
+    const parte = v / total,
+      fim = ang + parte * 2 * Math.PI;
+    // a maior fatia sai um pouco do centro
+    const d = i == 0 && itens.length > 1 ? 8 : 0,
+      meio = (ang + fim) / 2;
+    const cx = 100 + d * Math.cos(meio),
+      cy = 100 + d * Math.sin(meio);
+    const forma =
+      itens.length == 1
+        ? `<circle cx="100" cy="100" r="90" fill="${CORES[i]}"/>`
+        : `<path d="M${cx} ${cy}L${ponto(ang, cx, cy)}A90 90 0 ${parte > 0.5 ? 1 : 0} 1 ${ponto(fim, cx, cy)}Z" fill="${CORES[i]}"/>`;
+    ang = fim;
+    return forma;
+  });
+  return `<svg class="pizza" viewBox="0 0 200 200" role="img" aria-label="Gráfico de gastos por categoria">${fatias.join('')}</svg>`;
+}
+function relatorio() {
+  mesRel ||= today().slice(0, 7);
+  const doMes = (l) => l.map((x, i) => [x, i]).filter(([x]) => x.d.startsWith(mesRel));
+  const saidas = doMes(S.spent),
+    entradas = doMes(S.ganhos);
+  const soma = (l) => l.reduce((a, [x]) => a + x.v, 0);
+  const saiu = soma(saidas),
+    entrou = soma(entradas);
+  const cats = {};
+  for (const [g] of saidas) cats[categoria(g)] = (cats[categoria(g)] || 0) + g.v;
+  const itens = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const [ano, m] = mesRel.split('-');
+  const titulo = new Date(ano, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const legenda = itens
+    .map(
+      ([nome, v], i) =>
+        `<div class="row"><i class="cor" style="background:${CORES[i]}"></i><span>${CATS[nome] || '🏦'} ${esc(nome)} · ${Math.round((100 * v) / saiu)}%</span><b>${brl(v)}</b></div>`,
+    )
+    .join('');
+  const lista = [
+    ...saidas.map(([x, i]) => [x, 'spent.' + i, '−']),
+    ...entradas.map(([x, i]) => [x, 'ganhos.' + i, '+']),
+  ]
+    .sort((a, b) => b[0].d.localeCompare(a[0].d))
+    .map(
+      ([x, p, sinal]) =>
+        `<div class="row"><span>${esc(x.t)}<br><small>${br(x.d)}</small></span><b>${sinal} ${brl(x.v)}</b>${apagar(p)}</div>`,
+    )
+    .join('');
+  return `<h2>Resumo do mês</h2><div class="navmes"><button data-rel="-1" aria-label="Mês anterior">‹</button><b>${titulo}</b><button data-rel="1" aria-label="Próximo mês">›</button></div>
+<div class="totais"><div class="box">Entrou<b>${brl(entrou)}</b></div><div class="box">Saiu<b>${brl(saiu)}</b></div><div class="box">${entrou >= saiu ? 'Sobrou' : 'Faltou'}<b>${brl(Math.abs(entrou - saiu))}</b></div></div>
+${itens.length ? `<p>Onde mais gastou: <b>${esc(itens[0][0])}</b> (${brl(itens[0][1])})</p>${pizza(itens, saiu)}<div class="box">${legenda}</div>` : '<p>Nenhum gasto neste mês.</p>'}
+${lista ? `<details><summary>Ver tudo do mês</summary><div class="box">${lista}</div></details>` : ''}`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rel]');
+  if (!b) return;
+  const [ano, m] = mesRel.split('-').map(Number);
+  mesRel = new Date(ano, m - 1 + +b.dataset.rel, 1).toLocaleDateString('sv').slice(0, 7);
+  draw();
+});
+
 // ----- avisos -----
 function alarmes() {
   const lista = [];
@@ -349,6 +444,19 @@ document.addEventListener('submit', (e) => {
       ...(v.fc && { fc: +v.fc }),
       ...(ex.length && { ex }),
     });
+  }
+  if (tipo == 'gasto' || tipo == 'ganho') {
+    const valor = Math.round(+v.v * 100) / 100;
+    if (!(valor > 0)) return;
+    const item = {
+      id: novoId(),
+      t: v.t || v.cat || 'Entrada',
+      v: valor,
+      d: today(),
+      ...(v.cat && { cat: v.cat }),
+    };
+    (tipo == 'gasto' ? S.spent : S.ganhos).push(item);
+    mesRel = today().slice(0, 7);
   }
   if (tipo == 'escola' && !v.dia) return alert('Escolha o dia no calendário.');
   if (tipo == 'escola' && v.mat)

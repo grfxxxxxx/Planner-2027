@@ -42,6 +42,7 @@ for (const [k, v] of Object.entries({
   presets: [],
   meds: [],
   escola: [],
+  ganhos: [],
 }))
   if (!S[k]) S[k] = v;
 const save = () => {
@@ -436,18 +437,7 @@ const dep = (v) => {
   S.dep[k] = (S.dep[k] || 0) + v;
 };
 const gastos = () => {
-  const m = today().slice(0, 7),
-    tot = S.spent.filter((g) => g.d.startsWith(m)).reduce((a, g) => a + g.v, 0);
-  return `<h2>Retirar do guardado</h2><p>Para emergências.</p><form data-out><input type="number" min="0.01" step="0.01" max="${Math.max(0, S.money)}" required placeholder="Valor em R$" aria-label="Valor a retirar"><input type="text" required placeholder="Motivo" aria-label="Motivo"><button>Retirar</button></form>
-<h2>Gastos do mês: ${brl(tot)}</h2><form data-gasto><input type="text" required placeholder="Com o que gastou" aria-label="Descrição"><input type="number" min="0.01" step="0.01" required placeholder="R$" aria-label="Valor"><button class="p">+</button></form>${box(
-    S.spent
-      .map(
-        (g, i) =>
-          `<div class="row"><span>${esc(g.t)}<br><small>${g.d.split('-').reverse().join('/')}</small></span><b>${brl(g.v)}</b><button data-x="spent.${i}" aria-label="Apagar">×</button></div>`,
-      )
-      .reverse()
-      .join('') || '<p>Nenhum gasto anotado.</p>',
-  )}`;
+  return `<h2>Retirar do guardado</h2><p>Para emergências.</p><form data-out><input type="number" min="0.01" step="0.01" max="${Math.max(0, S.money)}" required placeholder="Valor em R$" aria-label="Valor a retirar"><input type="text" required placeholder="Motivo" aria-label="Motivo"><button>Retirar</button></form>`;
 };
 document.addEventListener('submit', (e) => {
   const f = e.target.dataset,
@@ -457,8 +447,7 @@ document.addEventListener('submit', (e) => {
     if (!(v > 0)) return;
     dep(-v);
     S.spent.push({ t: 'Retirada: ' + b, v, d: today() });
-  } else if (f.gasto != null) S.spent.push({ t: a, v: +b, d: today() });
-  else return;
+  } else return;
   save();
   draw();
 });
@@ -1231,7 +1220,7 @@ const V = {
     `<details ${S.more ? 'open' : ''}><summary>Mais do seu dia</summary>${sono() + suplementos() + rotina() + humor() + sequencias() + dica()}</details>`,
   Semana: () => B.Semana() + mesNumeros() + revisao(),
   Metas: () => B.Metas(),
-  Dinheiro: () => B.Dinheiro() + dinheiroMes() + gastos(),
+  Dinheiro: () => B.Dinheiro() + dinheiroMes() + lancar() + relatorio() + gastos(),
   Treino: () => registrarTreino() + treinoDia() + cargasAntigas() + observacoes() + evolucao(),
   Mais: () => B.Mais() + ajustes() + botaoCadastro + lembretes() + blocoAvisos() + blocoInstalar(),
 };

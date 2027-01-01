@@ -813,3 +813,15 @@ form.ficha{flex-direction:column;align-items:stretch;gap:12px}
 .coluna::before,.coluna::after{content:'';display:block;height:44px}
 .coluna div{height:44px;line-height:44px;scroll-snap-align:center;opacity:.4;cursor:pointer}
 .coluna div.sel{opacity:1;font-weight:700;font-size:1.25rem}
+
+/* resumo do mês */
+.ficha .chips .opcao{flex:0 0 auto}
+.navmes{display:flex;justify-content:space-between;align-items:center}
+.navmes b::first-letter{text-transform:uppercase}
+.navmes b{display:block}
+.totais{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.totais .box{padding:10px;margin:0;font-size:.8rem;min-width:0}
+.totais b{display:block;font-size:.95rem;overflow-wrap:anywhere}
+.pizza{display:block;width:min(240px,75%);margin:8px auto;overflow:visible}
+.pizza path,.pizza circle{stroke:var(--card);stroke-width:2}
+.cor{width:14px;height:14px;border-radius:4px;flex:none}
