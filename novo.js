@@ -78,25 +78,11 @@ function registrarTreino() {
     .slice(0, 5)
     .map(
       ([a, i]) =>
-        `<div class="row"><span><b>${esc(a.tipo)}</b> ${a.d.split('-').reverse().slice(0, 2).join('/')}<br>${a.min} min${a.km ? ` · ${a.km} km · ${(a.min / a.km).toFixed(1)} min/km` : ''}${a.fc ? ` · ${a.fc} bpm` : ''}${(a.ex || []).map((x) => '<br>' + esc(x.n)).join('')}</span>${apagar('ativ.' + i)}</div>`,
+        `<div class="row"><span><b>${esc(a.tipo)}</b> ${a.d.split('-').reverse().slice(0, 2).join('/')}<br>${duracao(a.min)}${a.km ? ` · ${a.km} km · ${duracao(a.min / a.km)}/km` : ''}${a.fc ? ` · ${a.fc} bpm` : ''}${(a.ex || []).map((x) => '<br>' + esc(x.n)).join('')}</span>${apagar('ativ.' + i)}</div>`,
     )
     .join('');
-  const min = campo('min', 'Quantos minutos?', 'type="number" min="1" required');
-  const meio =
-    tipoSel == 'Corrida'
-      ? campo('km', 'Quantos km?', 'type="number" step="0.01" min="0.01" required') +
-        min +
-        campo('fc', 'Batimentos (opcional)', 'type="number" min="30"')
-      : tipoSel == 'Outro'
-        ? comPrevisao(
-            'outro',
-            campo(
-              'qual',
-              'Qual exercício? Ex.: natação',
-              'type="text" required autocomplete="off" data-busca="outro"',
-            ),
-          ) + min
-        : min + musculos();
+  const min = roda('min', '⏱️ Tempo');
+  const meio = tipoSel == 'Corrida' ? roda('km', '📏 Distância') + min : min + musculos();
   return `<h1>Treinos</h1><h2>Registrar treino</h2><div class="chips tipos">${botoes}</div><form class="treino" data-nf="ativ">${meio}<button class="p">Salvar treino</button></form>${box(lista || '<p>Nenhum treino registrado.</p>')}`;
 }
 function escola() {
@@ -118,6 +104,86 @@ function escola() {
 <label>Matéria${campo('mat', 'Ex.: Física', 'type="text" required')}</label><label>O que é? (opcional)${campo('n', 'Ex.: lista de exercícios')}</label>
 ${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}<label>Horário${campo('hora', 'Horário', 'type="time" value="07:00" required')}</label><label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
 }
+// ----- seletor de rodinha (tempo e distância) -----
+const duracao = (min) => {
+  const t = Math.round(min * 60),
+    h = Math.floor(t / 3600),
+    m = Math.floor(t / 60) % 60,
+    s = t % 60;
+  return [h && h + ' h', m && m + ' min', s && s + ' s'].filter(Boolean).join(' ') || '0 min';
+};
+const RODAS = {
+  min: {
+    titulo: 'Tempo',
+    colunas: [
+      [23, 'h'],
+      [59, 'm'],
+      [59, 's'],
+    ],
+    abrir: (v) => {
+      const t = Math.round(v * 60);
+      return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60];
+    },
+    valor: ([h, m, s]) => +(h * 60 + m + s / 60).toFixed(4),
+    texto: duracao,
+  },
+  km: {
+    titulo: 'Distância',
+    colunas: [
+      [200, 'km'],
+      [99, ''],
+    ],
+    abrir: (v) => {
+      const c = Math.round(v * 100);
+      return [Math.floor(c / 100), c % 100];
+    },
+    valor: ([k, c]) => (k * 100 + c) / 100,
+    texto: (v) => v.toFixed(2).replace('.', ',') + ' km',
+  },
+};
+const roda = (name, rotulo) =>
+  `<div class="data roda"><span>${rotulo}</span><button type="button" data-roda="${name}">Toque para escolher</button><input type="hidden" name="${name}"></div>`;
+function abrirRoda(botao) {
+  const r = RODAS[botao.dataset.roda],
+    input = botao.nextElementSibling,
+    ini = r.abrir(+input.value || 0);
+  const d = document.createElement('dialog');
+  d.className = 'seletor';
+  d.setAttribute('aria-label', r.titulo);
+  d.innerHTML = `<h2>${r.titulo}</h2><div class="rodas">${r.colunas.map(([max, un], c) => `${c && botao.dataset.roda == 'km' ? '<b>,</b>' : ''}<div class="coluna" tabindex="0" aria-label="${un || 'centésimos'}">${Array.from({ length: max + 1 }, (_, i) => `<div data-v="${i}">${botao.dataset.roda == 'km' && c ? String(i).padStart(2, '0') : i}${un ? ' ' + un : ''}</div>`).join('')}</div>`).join('')}</div><p><button type="button" data-cancela>Cancelar</button> <button type="button" class="p" data-pronto>OK</button></p>`;
+  document.body.append(d);
+  d.showModal();
+  const cols = [...d.querySelectorAll('.coluna')];
+  const atual = (c) => Math.round(c.scrollTop / 44);
+  const marcar = (c) => [...c.children].forEach((x, i) => x.classList.toggle('sel', i == atual(c)));
+  cols.forEach((c, i) => {
+    c.scrollTop = ini[i] * 44;
+    marcar(c);
+    c.onscroll = () => marcar(c);
+    c.onclick = (e) =>
+      e.target.dataset.v != null && c.scrollTo({ top: e.target.dataset.v * 44, behavior: 'smooth' });
+    c.onkeydown = (e) => {
+      const passo = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!passo) return;
+      e.preventDefault();
+      c.scrollTop = (atual(c) + passo) * 44;
+    };
+  });
+  const fechar = () => d.remove();
+  d.oncancel = fechar;
+  d.querySelector('[data-cancela]').onclick = fechar;
+  d.querySelector('[data-pronto]').onclick = () => {
+    const v = r.valor(cols.map(atual));
+    input.value = v || '';
+    botao.textContent = v ? r.texto(v) : 'Toque para escolher';
+    fechar();
+  };
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-roda]');
+  if (b) abrirRoda(b);
+});
+
 // ----- calendário para escolher datas -----
 const br = (d) => d.split('-').reverse().join('/');
 const data = (name, rotulo, valor, vazio) =>
@@ -260,6 +326,8 @@ document.addEventListener('submit', (e) => {
   const tipo = e.target.dataset.nf;
   if (!tipo) return;
   e.preventDefault();
+  const vazio = tipo == 'ativ' && [...e.target.querySelectorAll('.roda input')].find((i) => !(+i.value > 0));
+  if (vazio) return alert(vazio.name == 'km' ? 'Escolha a distância.' : 'Escolha o tempo.');
   const v = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, x.trim()]));
   if (tipo == 'ativ') {
     const ex = [...e.target.querySelectorAll('[data-nome]')].map((l) => {
