@@ -1225,11 +1225,11 @@ const V = {
     avisoInstalar() +
     agua() +
     resumoTreino() +
-    escola() +
     remedios() +
     habitos() +
     habitosProntos() +
     tarefas() +
+    escola() +
     `<details ${S.more ? 'open' : ''}><summary>Mais do seu dia</summary>${sono() + suplementos() + rotina() + humor() + sequencias() + dica()}</details>`,
   Semana: () => B.Semana() + mesNumeros() + revisao(),
   Metas: () => B.Metas(),
@@ -1262,7 +1262,7 @@ function draw() {
   rolaSaldo();
   sair();
   pintarFundo();
-  if (wide.matches) colunas($('#app'));
+  if (wide.matches && tab == 'Semana') colunas($('#app'));
   colarAdesivos();
   cor();
 }

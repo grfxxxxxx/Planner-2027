@@ -102,7 +102,7 @@ function escola() {
     .join('');
   return `<h2>Escola</h2><details class="novo"><summary>＋ Nova tarefa ou prova</summary><form class="ficha" data-nf="escola"><div class="chips tipos">${['Tarefa', 'Prova'].map((t, i) => `<label class="opcao"><input type="radio" name="tipo" value="${t}" ${i ? '' : 'checked'}><span>${i ? '📝' : '📚'} ${t}</span></label>`).join('')}</div>
 <label>Matéria${campo('mat', 'Ex.: Física', 'type="text" required')}</label><label>O que é? (opcional)${campo('n', 'Ex.: lista de exercícios')}</label>
-${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}<label>Horário${campo('hora', 'Horário', 'type="time" value="07:00" required')}</label><label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form></details>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
+${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}${relogio('hora', 'Horário', '07:00', false)}<label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form></details>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
 }
 // ----- seletor de rodinha (tempo e distância) -----
 const duracao = (min) => {
@@ -184,6 +184,73 @@ document.addEventListener('click', (e) => {
   if (b) abrirRoda(b);
 });
 
+// aceita "8", "8h", "8h30", "800", "08:00", separados por vírgula ou "e"
+const lerHorarios = (texto) => [...new Set(texto.toLowerCase().split(/[,;]|\se\s|\s+(?=\d)/).map((t) => {
+  const m = t.replace(/\s/g, '').match(/^(\d{1,2})(?:[:h.]?(\d{2}))?(?:h|hs|horas)?$/);
+  return m && +m[1] < 24 && +(m[2] || 0) < 60 ? m[1].padStart(2, '0') + ':' + (m[2] || '00') : null;
+}).filter(Boolean))].sort();
+// ----- relógio para escolher a hora -----
+const pilulas = (lista, varios) => lista.map((h) => `<button type="button" data-relogio="${h}">🕒 ${h}</button>${varios ? `<button type="button" data-remove="${h}" aria-label="Tirar ${h}">×</button>` : ''}`).join(' ') + (varios || !lista.length ? ' <button type="button" data-relogio="">＋ Escolher hora</button>' : '');
+const relogio = (name, rotulo, valor, varios) => `<div class="data hora" data-varios="${varios ? 1 : ''}"><span>${rotulo}</span><div class="pilulas">${pilulas(valor ? [valor] : [], varios)}</div><input type="hidden" name="${name}" value="${valor}"></div>`;
+const dois = (n) => String(n).padStart(2, '0');
+function abrirRelogio(inicial, pronto) {
+  let [h, m] = (inicial || '08:00').split(':').map(Number), modo = 'h';
+  const d = document.createElement('dialog');
+  d.className = 'seletor';
+  d.setAttribute('aria-label', 'Escolher hora');
+  const ponto = (texto, i, raio, valor, sel) => {
+    const a = (i * Math.PI) / 6;
+    return `<button type="button" class="num${sel ? ' sel' : ''}" data-v="${valor}" style="left:${50 + raio * Math.sin(a)}%;top:${50 - raio * Math.cos(a)}%">${texto}</button>`;
+  };
+  const desenhar = () => {
+    const nums = Array.from({ length: 12 }, (_, i) =>
+      modo == 'h'
+        ? ponto(i || 12, i, 41, i || 12, h == (i || 12)) + ponto(i ? i + 12 : '00', i, 26, i ? i + 12 : 0, h == (i ? i + 12 : 0))
+        : ponto(dois(i * 5), i, 41, i * 5, m == i * 5),
+    ).join('');
+    const giro = modo == 'h' ? (h % 12) * 30 : m * 6, tam = modo == 'h' && (h == 0 || h > 12) ? 26 : 41;
+    d.innerHTML = `<div class="visor"><button type="button" data-modo="h" class="${modo == 'h' ? 'p' : ''}">${dois(h)}</button><b>:</b><button type="button" data-modo="m" class="${modo == 'm' ? 'p' : ''}">${dois(m)}</button></div>
+<div class="mostrador"><i style="height:${tam}%;rotate:${giro}deg"></i>${nums}</div>${modo == 'm' ? '<div class="ajuste"><button type="button" data-soma="-1">− 1 min</button><button type="button" data-soma="1">+ 1 min</button></div>' : ''}<p><button type="button" data-cancela>Cancelar</button> <button type="button" class="p" data-ok>OK</button></p>`;
+  };
+  d.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.modo) modo = b.dataset.modo;
+    if (b.dataset.v != null) {
+      if (modo == 'h') {
+        h = +b.dataset.v;
+        modo = 'm';
+      } else m = +b.dataset.v;
+    }
+    if (b.dataset.soma) m = (m + +b.dataset.soma + 60) % 60;
+    if (b.dataset.cancela != null) return d.remove();
+    if (b.dataset.ok != null) {
+      pronto(dois(h) + ':' + dois(m));
+      return d.remove();
+    }
+    desenhar();
+  };
+  d.oncancel = () => d.remove();
+  desenhar();
+  document.body.append(d);
+  d.showModal();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-relogio],[data-remove]');
+  const bloco = b?.closest('.hora');
+  if (!bloco) return;
+  const input = bloco.querySelector('input'), varios = !!bloco.dataset.varios;
+  const lista = input.value ? input.value.split(',') : [];
+  const gravar = (nova) => {
+    input.value = [...new Set(nova)].sort().join(',');
+    bloco.querySelector('.pilulas').innerHTML = pilulas(input.value ? input.value.split(',') : [], varios);
+  };
+  if (b.dataset.remove) return gravar(lista.filter((x) => x != b.dataset.remove));
+  const antigo = b.dataset.relogio;
+  abrirRelogio(antigo, (novo) => gravar(varios ? [...lista.filter((x) => x != antigo), novo] : [novo]));
+});
+
 // ----- calendário para escolher datas -----
 const br = (d) => d.split('-').reverse().join('/');
 const data = (name, rotulo, valor, vazio) =>
@@ -230,7 +297,7 @@ function remedios() {
           `<div class="row"><button class="${tomou.includes(x.k) ? 'p' : ''}" data-dose="${esc(x.k)}">${tomou.includes(x.k) ? '✓' : 'Tomar'}</button><span><b>${esc(x.m.n)}</b> ${x.h}${x.m.ate ? ' · até ' + x.m.ate.split('-').reverse().join('/') : ''}</span>${apagar('meds.' + x.i)}</div>`,
       )
       .join('') || '<p>Nenhum medicamento ativo.</p>',
-  )}${S.meds.map((m, i) => ((m.ate && m.ate < d) || m.ini > d ? `<div class="row done"><span>${esc(m.n)} · ${m.ini > d ? 'começa em ' + br(m.ini) : 'encerrado'}</span>${apagar('meds.' + i)}</div>` : '')).join('')}<details class="novo"><summary>＋ Novo remédio</summary><form class="ficha" data-nf="med"><label>Nome do remédio${campo('n', 'Ex.: Vitamina D', 'type="text" required')}</label><label>Horários${campo('h', 'Ex.: 08:00, 20:00', 'type="text" inputmode="text" required')}</label>
+  )}${S.meds.map((m, i) => ((m.ate && m.ate < d) || m.ini > d ? `<div class="row done"><span>${esc(m.n)} · ${m.ini > d ? 'começa em ' + br(m.ini) : 'encerrado'}</span>${apagar('meds.' + i)}</div>` : '')).join('')}<details class="novo"><summary>＋ Novo remédio</summary><form class="ficha" data-nf="med"><label>Nome do remédio${campo('n', 'Ex.: Vitamina D', 'type="text" required')}</label>${relogio('h', 'Horários', '', true)}
 <div class="duas">${data('ini', 'Começou em', today(), 'Escolher')}${data('ate', 'Vai até', '', 'Sem data final')}</div><button class="p">Adicionar</button></form></details>`;
 }
 const habitosProntos = () =>
@@ -474,9 +541,9 @@ document.addEventListener('submit', (e) => {
         .map((t) => ({ t, d: false })),
     });
   if (tipo == 'med') {
-    const h = (v.h.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/g) || []).map((x) => x.padStart(5, '0'));
+    const h = lerHorarios(v.h);
     if (v.ate && v.ate < v.ini) return alert('A data final é antes do começo.');
-    if (!v.n || !h.length) return alert('Escreva o horário assim: 08:00');
+    if (!v.n || !h.length) return alert('Escolha pelo menos um horário no relógio.');
     const m = S.meds.find((x) => x.n.toLowerCase() == v.n.toLowerCase());
     if (m) Object.assign(m, { h: [...new Set([...m.h, ...h])].sort(), ini: v.ini, ate: v.ate });
     else S.meds.push({ n: v.n, h, ini: v.ini, ate: v.ate });
@@ -691,14 +758,4 @@ if (!calmo) {
       cortina.parar = setTimeout(() => s.setProperty('--sk', '0deg'), 120);
     });
   }, { passive: true });
-  if (matchMedia('(pointer: fine)').matches) {
-    const bola = document.createElement('div');
-    bola.className = 'bola';
-    bola.setAttribute('aria-hidden', 'true');
-    document.body.append(bola);
-    addEventListener('pointermove', (e) => {
-      bola.style.translate = `${e.clientX}px ${e.clientY}px`;
-      bola.classList.toggle('grande', !!e.target.closest('button,summary,label'));
-    });
-  }
 }

@@ -930,8 +930,6 @@ progress::-webkit-progress-value{background:repeating-linear-gradient(-45deg,#ec
 @keyframes crescer{from{scale:.3;rotate:-12deg;opacity:0}}
 .hero h1{translate:calc(var(--sy,0) * .18px) 0}
 .fita div,.marca div{transform:skewX(var(--sk,0deg));transition:transform .2s}
-.bola{position:fixed;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:70;transition:scale .2s}
-.bola.grande{scale:2.2}
 
 /* fonte Climate Crisis nos títulos */
 #app h1,#app h2,.seletor h2,.marca,.marca b,.hero h1,.cortina b,#app h1::first-letter,#app h2::first-letter,.marca b,.hero h1::first-letter{font-family:'Climate Crisis',Anton,Impact,sans-serif!important;font-style:normal!important;font-size-adjust:none}
@@ -1000,3 +998,29 @@ input::placeholder,textarea::placeholder{font-family:'Climate Crisis',Anton,sans
 input::placeholder,textarea::placeholder,.ficha label,.data>span,.novo>summary{font-family:Anton,Impact,sans-serif!important;letter-spacing:.04em;font-size:1rem}
 .novo>summary{font-size:1.15rem;text-transform:uppercase}
 .ficha .opcao span{font-family:Anton,Impact,sans-serif;letter-spacing:.03em}
+
+/* títulos de assunto no centro */
+#app h1,#app h2,[data-tab='Hoje'] #app>h2:first-child{text-align:center;margin-inline:auto!important}
+#app h1{display:block;width:100%}
+#app h2{display:table;min-width:min(100%,340px);max-width:100%;box-sizing:border-box}
+@media (min-width:900px){:root:not([data-tab='Semana']) #app{max-width:720px;margin-inline:auto}}
+#app>p,#app>h1+p,#app>progress+p{text-align:center}
+
+/* calmo: sem sombra e sem contorno branco */
+#app .box,#app h2,#app h2:nth-of-type(n),button,button.p,.novo>summary,.data>button,.hero,#nav,#painel,.seletor,#abre-adesivos,input:not([type=checkbox]):not([type=radio]),select,textarea,input:focus,select:focus,textarea:focus{box-shadow:none!important}
+#app h1,[data-tab='Hoje'] #app>h2:first-child{text-shadow:none!important}
+#app h2,.hero,input:not([type=checkbox]):not([type=radio]),select,textarea,.data>button{border:0!important}
+#app .box,button,.novo>summary,.opcao span,progress,#nav,#painel,.seletor,#nav,#abre-adesivos{border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)!important}
+#app .box,.novo>summary{background:var(--card)}
+#nav button{border:0!important}
+input:focus,select:focus,textarea:focus{outline:3px solid #ec0a8c!important;translate:0 0}
+/* relógio */
+.visor{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:12px}
+.visor button{font-size:2.2rem;min-width:84px}
+.mostrador{position:relative;width:min(270px,76vw);aspect-ratio:1;margin:auto;border-radius:50%;background:var(--card)}
+.mostrador .num{position:absolute;translate:-50% -50%;width:38px;height:38px;padding:0;border:0!important;border-radius:50%!important;background:transparent;transform:none!important}
+.mostrador .num.sel{background:#ec0a8c!important;color:#fff!important}
+.mostrador i{position:absolute;left:calc(50% - 1px);bottom:50%;width:2px;background:#ec0a8c;transform-origin:bottom}
+.ajuste{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.pilulas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#app input:not([type=checkbox]):not([type=radio]):not([type=file]),#app textarea,#app select,#app .data>button{box-shadow:none!important;border:0!important}
