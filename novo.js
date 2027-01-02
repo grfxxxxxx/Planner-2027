@@ -567,4 +567,80 @@ document.addEventListener('keydown', (e) => {
   const primeiro = e.target.parentElement.querySelector('[data-sug]');
   if (e.target.value.trim() && primeiro) escolher(e.target, primeiro.dataset.sug);
 });
+// ----- adesivos: a pessoa cola onde quiser, em qualquer aba -----
+let colando = false, marcado = null;
+const EMOJIS = ['⭐', '❤️', '🔥', '🌸', '🦋', '🍀', '🌈', '✨', '🐱', '🐶', '🎧', '⚽', '🎮', '🍕', '💪', '📚'];
+function colarAdesivos() {
+  const app = $('#app');
+  app.querySelectorAll('.cola').forEach((x) => x.remove());
+  app.classList.toggle('editando', colando);
+  for (const a of S.adesivos.filter((a) => a.aba == tab)) {
+    const el = document.createElement('div');
+    el.className = 'cola' + (a.emoji ? '' : ' texto') + (colando && a.id == marcado ? ' sel' : '');
+    el.dataset.id = a.id;
+    el.textContent = a.t;
+    el.style.cssText = `left:${a.x}%;top:${a.y}px;font-size:${a.s}px;rotate:${a.r}deg`;
+    app.append(el);
+  }
+}
+const botaoAdesivos = document.createElement('button');
+botaoAdesivos.id = 'abre-adesivos';
+botaoAdesivos.textContent = '✨';
+botaoAdesivos.setAttribute('aria-label', 'Adesivos');
+const painel = document.createElement('div');
+painel.id = 'painel';
+painel.hidden = true;
+painel.innerHTML = `<p>Toque para colar. Arraste para mudar de lugar.</p>${EMOJIS.map((e) => `<button data-cola="${e}">${e}</button>`).join('')}<input type="text" maxlength="24" placeholder="Ou escreva algo…" aria-label="Texto do adesivo"><button data-faz="texto">Colar</button><button data-faz="maior">➕</button><button data-faz="menor">➖</button><button data-faz="girar">🔄</button><button data-faz="tirar">🗑️</button><button class="p" data-faz="pronto">Pronto</button>`;
+document.body.append(botaoAdesivos, painel);
+function colar(t, emoji) {
+  const y = Math.max(40, innerHeight * 0.35 - $('#app').getBoundingClientRect().top);
+  marcado = novoId();
+  S.adesivos.push({ id: marcado, aba: tab, t, emoji, x: 50, y: Math.round(y), s: emoji ? 56 : 32, r: -6 });
+}
+botaoAdesivos.onclick = () => {
+  colando = !colando;
+  painel.hidden = !colando;
+  colarAdesivos();
+};
+painel.onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const a = S.adesivos.find((x) => x.id == marcado), faz = b.dataset.faz, campoTexto = painel.querySelector('input');
+  if (b.dataset.cola) colar(b.dataset.cola, true);
+  if (faz == 'texto' && campoTexto.value.trim()) {
+    colar(campoTexto.value.trim(), false);
+    campoTexto.value = '';
+  }
+  if (faz == 'pronto') return botaoAdesivos.onclick();
+  if (a && faz == 'maior') a.s = Math.min(160, a.s + 10);
+  if (a && faz == 'menor') a.s = Math.max(16, a.s - 10);
+  if (a && faz == 'girar') a.r = (a.r + 15) % 360;
+  if (a && faz == 'tirar') S.adesivos.splice(S.adesivos.indexOf(a), 1);
+  save();
+  colarAdesivos();
+};
+document.addEventListener('pointerdown', (e) => {
+  const el = colando && e.target.closest('.cola');
+  if (!el) return;
+  e.preventDefault();
+  marcado = el.dataset.id;
+  const a = S.adesivos.find((x) => x.id == marcado), area = $('#app').getBoundingClientRect();
+  document.querySelectorAll('.cola').forEach((x) => x.classList.toggle('sel', x == el));
+  const mover = (m) => {
+    a.x = +Math.min(95, Math.max(5, ((m.clientX - area.left) / area.width) * 100)).toFixed(1);
+    a.y = Math.round(Math.min(area.height, Math.max(20, m.clientY - area.top)));
+    el.style.left = a.x + '%';
+    el.style.top = a.y + 'px';
+  };
+  const soltar = () => {
+    removeEventListener('pointermove', mover);
+    removeEventListener('pointerup', soltar);
+    removeEventListener('pointercancel', soltar);
+    save();
+  };
+  addEventListener('pointermove', mover);
+  addEventListener('pointerup', soltar);
+  addEventListener('pointercancel', soltar);
+});
+
 setInterval(checarAvisos, 30000);

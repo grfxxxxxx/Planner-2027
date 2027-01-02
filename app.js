@@ -43,6 +43,7 @@ for (const [k, v] of Object.entries({
   meds: [],
   escola: [],
   ganhos: [],
+  adesivos: [],
 }))
   if (!S[k]) S[k] = v;
 const save = () => {
@@ -223,15 +224,12 @@ const diaNoPlanner = () => {
   d.push(...S.spent.map((g) => g.d), ...S.ativ.map((x) => x.d), today());
   return Math.round((new Date(today()) - new Date(d.sort()[0])) / 864e5) + 1;
 };
-// selo girando e faixa de texto da capa
-const selo = `<svg class="selo" viewBox="0 0 100 100" aria-hidden="true"><path id="volta" d="M50 12a38 38 0 1 1-.1 0" fill="none"/><text><textPath href="#volta" textLength="236">UM DIA DE CADA VEZ ✦ BORA ✦</textPath></text><text class="meio" x="50" y="60">★</text></svg>`;
-const faixa = `<div class="faixa" aria-hidden="true"><div>${'<span>HOJE É DIA ✦ SEM DESCULPA ✦ </span>'.repeat(6)}</div></div>`;
 // comemoração ao concluir algo na aba Hoje
 const FRASES = ['NADA MAL!', 'BOA!', 'ARRASOU!', 'MAIS UM!'];
 document.addEventListener('change', (e) => {
   if (tab != 'Hoje' || e.target.type != 'checkbox' || !e.target.checked) return;
   const s = document.createElement('div');
-  s.className = 'adesivo';
+  s.className = 'carimbo';
   s.setAttribute('role', 'status');
   s.textContent = FRASES[Math.floor(Math.random() * FRASES.length)];
   document.body.append(s);
@@ -240,7 +238,7 @@ document.addEventListener('change', (e) => {
 const topoHoje = () => {
   const n = new Date(),
     w = Math.min(51, Math.floor((n - new Date(n.getFullYear(), 0, 1)) / 6048e5));
-  return `<div class="hero">${selo}${faixa}<h1>${n.getFullYear()}</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Seu dia ${diaNoPlanner()} no planner. Cada quadrado é uma semana.</p>
+  return `<div class="hero"><h1>${n.getFullYear()}</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Seu dia ${diaNoPlanner()} no planner. Cada quadrado é uma semana.</p>
 <div class="year" aria-hidden="true">${Array.from({ length: 52 }, (_, i) => `<i class="${i < w ? 'past' : i == w ? 'now' : ''}"></i>`).join('')}</div><p>“${Q[S.q % Q.length]}”</p><button class="p" id="q">Outra frase</button></div>`;
 };
 const agua = () => {
@@ -1264,6 +1262,7 @@ function draw() {
   sair();
   pintarFundo();
   if (wide.matches) colunas($('#app'));
+  colarAdesivos();
   cor();
 }
 
