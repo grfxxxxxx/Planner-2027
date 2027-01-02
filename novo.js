@@ -570,8 +570,15 @@ document.addEventListener('keydown', (e) => {
 // ----- adesivos: a pessoa cola onde quiser, em qualquer aba -----
 let colando = false, marcado = null;
 const EMOJIS = ['⭐', '❤️', '🔥', '🌸', '🦋', '🍀', '🌈', '✨', '🐱', '🐶', '🎧', '⚽', '🎮', '🍕', '💪', '📚'];
+const GRITOS = { Semana: 'Uma semana de cada vez', Metas: 'Mira e vai', Dinheiro: 'Cada real conta', Treino: 'Sem desculpa', Mais: 'Do seu jeito' };
+function enfeitar(app) {
+  const titulo = app.querySelector('h1');
+  if (!GRITOS[tab] || !titulo || app.querySelector('.fita')) return;
+  titulo.insertAdjacentHTML('afterend', `<div class="fita" aria-hidden="true"><div>${`${GRITOS[tab]} ✺ `.repeat(8)}</div></div>`);
+}
 function colarAdesivos() {
   const app = $('#app');
+  enfeitar(app);
   app.querySelectorAll('.cola').forEach((x) => x.remove());
   app.classList.toggle('editando', colando);
   for (const a of S.adesivos.filter((a) => a.aba == tab)) {
@@ -644,3 +651,54 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 setInterval(checarAvisos, 30000);
+
+// ----- movimento: abertura, cortina entre abas, rolagem e cursor -----
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CORES_ABA = { Hoje: '#e1121c', Semana: '#2a1be0', Metas: '#ff5fc4', Dinheiro: '#c6ff3d', Treino: '#ff5a1f', Mais: '#ffd400' };
+function cortina(nome, classe) {
+  const c = document.createElement('div');
+  c.className = 'cortina ' + classe;
+  c.setAttribute('aria-hidden', 'true');
+  c.style.background = CORES_ABA[nome] || '#2a1be0';
+  c.innerHTML = `<b>${esc(nome)}</b>`;
+  document.body.append(c);
+  setTimeout(() => c.remove(), classe == 'entrada' ? 1500 : 650);
+}
+if (!calmo) {
+  addEventListener('DOMContentLoaded', () => {
+    try {
+      if (sessionStorage.getItem('plannerAbriu')) return;
+      sessionStorage.setItem('plannerAbriu', '1');
+    } catch (e) {}
+    cortina('Planner', 'entrada');
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-t]')?.dataset.t;
+    if (t && t != tab) cortina(t, 'troca');
+  }, true);
+  // letras e faixas reagem à rolagem
+  let antes = 0, espera = false;
+  addEventListener('scroll', () => {
+    if (espera) return;
+    espera = true;
+    requestAnimationFrame(() => {
+      const s = document.documentElement.style;
+      s.setProperty('--sy', Math.min(scrollY, 600));
+      s.setProperty('--sk', Math.max(-10, Math.min(10, (scrollY - antes) / 4)) + 'deg');
+      antes = scrollY;
+      espera = false;
+      clearTimeout(cortina.parar);
+      cortina.parar = setTimeout(() => s.setProperty('--sk', '0deg'), 120);
+    });
+  }, { passive: true });
+  if (matchMedia('(pointer: fine)').matches) {
+    const bola = document.createElement('div');
+    bola.className = 'bola';
+    bola.setAttribute('aria-hidden', 'true');
+    document.body.append(bola);
+    addEventListener('pointermove', (e) => {
+      bola.style.translate = `${e.clientX}px ${e.clientY}px`;
+      bola.classList.toggle('grande', !!e.target.closest('button,summary,label'));
+    });
+  }
+}
