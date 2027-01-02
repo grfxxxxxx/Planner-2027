@@ -238,7 +238,7 @@ document.addEventListener('change', (e) => {
 const topoHoje = () => {
   const n = new Date(),
     w = Math.min(51, Math.floor((n - new Date(n.getFullYear(), 0, 1)) / 6048e5));
-  return `<div class="hero"><h1>${n.getFullYear()}</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Seu dia ${diaNoPlanner()} no planner. Cada quadrado é uma semana.</p>
+  return `<div class="marca" aria-hidden="true"><div>${'<b>P</b>lanner<i></i><b>S</b>tudio<i></i>'.repeat(6)}</div></div><div class="hero"><h1>${n.getFullYear()}</h1><p>${n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}. Seu dia ${diaNoPlanner()} no planner. Cada quadrado é uma semana.</p>
 <div class="year" aria-hidden="true">${Array.from({ length: 52 }, (_, i) => `<i class="${i < w ? 'past' : i == w ? 'now' : ''}"></i>`).join('')}</div><p>“${Q[S.q % Q.length]}”</p><button class="p" id="q">Outra frase</button></div>`;
 };
 const agua = () => {
@@ -1050,6 +1050,7 @@ function prepararSaida() {
 function pintarFundo() {
   const n = Object.keys(FD),
     [a, b] = FD[S.fundo] || FD[n[Math.max(0, Object.keys(V).indexOf(tab)) % n.length]];
+  document.documentElement.dataset.fundo = S.fundo;
   document.body.style.setProperty('--f1', a);
   document.body.style.setProperty('--f2', b);
 }
