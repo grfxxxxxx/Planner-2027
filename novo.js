@@ -657,12 +657,12 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CORES_ABA = { Hoje: '#e1121c', Semana: '#2a1be0', Metas: '#ff5fc4', Dinheiro: '#c6ff3d', Treino: '#ff5a1f', Mais: '#ffd400' };
 function cortina(nome, classe) {
   const c = document.createElement('div');
-  c.className = 'cortina ' + classe;
+  c.className = `cortina ${classe} t-${nome}`;
   c.setAttribute('aria-hidden', 'true');
   c.style.background = CORES_ABA[nome] || '#2a1be0';
   c.innerHTML = `<b>${esc(nome)}</b>`;
   document.body.append(c);
-  setTimeout(() => c.remove(), classe == 'entrada' ? 1500 : 650);
+  setTimeout(() => c.remove(), classe == 'entrada' ? 1500 : 750);
 }
 if (!calmo) {
   addEventListener('DOMContentLoaded', () => {
