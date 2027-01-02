@@ -311,7 +311,7 @@ const dica = () => {
 document.addEventListener(
   'toggle',
   (e) => {
-    if (e.target.tagName == 'DETAILS') {
+    if (e.target.tagName == 'DETAILS' && !e.target.classList.contains('novo')) {
       S.more = e.target.open;
       save();
     }

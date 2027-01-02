@@ -100,9 +100,9 @@ function escola() {
         ) + (x.rev || []).map((r, j) => row(r, `escola.${i}.rev.${j}`, `escola.${i}.rev.${j}`)).join(''),
     )
     .join('');
-  return `<h2>Escola</h2><form class="ficha" data-nf="escola"><div class="chips tipos">${['Tarefa', 'Prova'].map((t, i) => `<label class="opcao"><input type="radio" name="tipo" value="${t}" ${i ? '' : 'checked'}><span>${i ? '📝' : '📚'} ${t}</span></label>`).join('')}</div>
+  return `<h2>Escola</h2><details class="novo"><summary>＋ Nova tarefa ou prova</summary><form class="ficha" data-nf="escola"><div class="chips tipos">${['Tarefa', 'Prova'].map((t, i) => `<label class="opcao"><input type="radio" name="tipo" value="${t}" ${i ? '' : 'checked'}><span>${i ? '📝' : '📚'} ${t}</span></label>`).join('')}</div>
 <label>Matéria${campo('mat', 'Ex.: Física', 'type="text" required')}</label><label>O que é? (opcional)${campo('n', 'Ex.: lista de exercícios')}</label>
-${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}<label>Horário${campo('hora', 'Horário', 'type="time" value="07:00" required')}</label><label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
+${data('dia', 'Entrega ou prova', '', 'Escolher o dia')}<label>Horário${campo('hora', 'Horário', 'type="time" value="07:00" required')}</label><label>O que revisar (opcional)${campo('rev', 'Separe com vírgula')}</label><button class="p">Adicionar</button></form></details>${box(html || '<p>Nada da escola por enquanto.</p>')}`;
 }
 // ----- seletor de rodinha (tempo e distância) -----
 const duracao = (min) => {
@@ -230,8 +230,8 @@ function remedios() {
           `<div class="row"><button class="${tomou.includes(x.k) ? 'p' : ''}" data-dose="${esc(x.k)}">${tomou.includes(x.k) ? '✓' : 'Tomar'}</button><span><b>${esc(x.m.n)}</b> ${x.h}${x.m.ate ? ' · até ' + x.m.ate.split('-').reverse().join('/') : ''}</span>${apagar('meds.' + x.i)}</div>`,
       )
       .join('') || '<p>Nenhum medicamento ativo.</p>',
-  )}${S.meds.map((m, i) => ((m.ate && m.ate < d) || m.ini > d ? `<div class="row done"><span>${esc(m.n)} · ${m.ini > d ? 'começa em ' + br(m.ini) : 'encerrado'}</span>${apagar('meds.' + i)}</div>` : '')).join('')}<form class="ficha" data-nf="med"><label>Nome do remédio${campo('n', 'Ex.: Vitamina D', 'type="text" required')}</label><label>Horários${campo('h', 'Ex.: 08:00, 20:00', 'type="text" inputmode="text" required')}</label>
-<div class="duas">${data('ini', 'Começou em', today(), 'Escolher')}${data('ate', 'Vai até', '', 'Sem data final')}</div><button class="p">Adicionar</button></form>`;
+  )}${S.meds.map((m, i) => ((m.ate && m.ate < d) || m.ini > d ? `<div class="row done"><span>${esc(m.n)} · ${m.ini > d ? 'começa em ' + br(m.ini) : 'encerrado'}</span>${apagar('meds.' + i)}</div>` : '')).join('')}<details class="novo"><summary>＋ Novo remédio</summary><form class="ficha" data-nf="med"><label>Nome do remédio${campo('n', 'Ex.: Vitamina D', 'type="text" required')}</label><label>Horários${campo('h', 'Ex.: 08:00, 20:00', 'type="text" inputmode="text" required')}</label>
+<div class="duas">${data('ini', 'Começou em', today(), 'Escolher')}${data('ate', 'Vai até', '', 'Sem data final')}</div><button class="p">Adicionar</button></form></details>`;
 }
 const habitosProntos = () =>
   `<p>${HABITOS.filter((h) => !S.habits.includes(h))
@@ -273,12 +273,12 @@ let mesRel = ''; // vazio = mês atual
 const opcao = (name, valor, texto, marcado) =>
   `<label class="opcao"><input type="radio" name="${name}" value="${valor}" ${marcado ? 'checked' : ''}><span>${texto}</span></label>`;
 const lancar =
-  () => `<h2>Anotar gasto</h2><form class="ficha" data-nf="gasto"><div class="chips">${Object.entries(CATS)
+  () => `<h2>Movimentar</h2><details class="novo"><summary>＋ Anotar gasto</summary><form class="ficha" data-nf="gasto"><div class="chips">${Object.entries(CATS)
     .map(([c, i], k) => opcao('cat', c, i + ' ' + c, !k))
     .join(
       '',
-    )}</div><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>Detalhe (opcional)${campo('t', 'Ex.: pizza')}</label><button class="p">Anotar gasto</button></form>
-<h2>Entrou dinheiro</h2><form class="ficha" data-nf="ganho"><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>De onde veio (opcional)${campo('t', 'Ex.: mesada, salário')}</label><button class="p">Anotar entrada</button></form>`;
+    )}</div><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>Detalhe (opcional)${campo('t', 'Ex.: pizza')}</label><button class="p">Anotar gasto</button></form></details>
+<details class="novo"><summary>＋ Anotar entrada</summary><form class="ficha" data-nf="ganho"><label>Valor${campo('v', 'R$', 'type="number" min="0.01" step="0.01" inputmode="decimal" required')}</label><label>De onde veio (opcional)${campo('t', 'Ex.: mesada, salário')}</label><button class="p">Anotar entrada</button></form></details>`;
 const categoria = (g) => g.cat || (g.t.startsWith('Retirada:') ? 'Do guardado' : 'Outros');
 function pizza(itens, total) {
   let ang = -Math.PI / 2;

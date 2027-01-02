@@ -977,3 +977,26 @@ textarea{min-height:110px;width:100%;box-sizing:border-box}
 .box input:not([type=checkbox]):not([type=radio]){box-shadow:none!important;min-width:0}
 #app .hero h1{font-size:clamp(3rem,14.5vw,10rem)!important;white-space:nowrap;overflow-wrap:normal}
 .fita{font-family:'Climate Crisis',Anton,sans-serif!important;font-size:1.25rem;padding:9px 0}
+
+/* menos ruído: sem faixas, sem enfeite girando, sombra só onde importa */
+.marca,.fita,.hero::before,.hero::after{display:none!important}
+#app h1{text-shadow:none!important}
+#app h2{font-size:clamp(1rem,4.4vw,1.4rem)!important;box-shadow:5px 5px 0 var(--line)!important;transform:rotate(-.7deg)!important;margin:44px 0 16px}
+#app .box{box-shadow:5px 5px 0 var(--line)!important;animation:none!important}
+#app h2{animation:none!important}
+button.p{box-shadow:4px 4px 0 var(--line)!important}
+/* caixas: mesmo traço, sombra e letra dos títulos */
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.data>button{background:#fff3ad!important;color:#0b0b0b!important;border:3px solid #0b0b0b!important;box-shadow:5px 5px 0 var(--line)!important;transform:none}
+input:focus,select:focus,textarea:focus{background:#ffd6ef!important;box-shadow:7px 7px 0 var(--a)!important}
+input::placeholder,textarea::placeholder{font-family:'Climate Crisis',Anton,sans-serif;font-size:.72rem;color:#5c5636}
+.ficha label,.data>span{font-family:'Climate Crisis',Anton,sans-serif;font-size:.72rem;font-weight:400;line-height:1.5}
+.box input:not([type=checkbox]):not([type=radio]){box-shadow:none!important}
+/* formulários só abrem quando a pessoa quer */
+.novo{margin:0 0 18px}
+.novo>summary{list-style:none;cursor:pointer;border:3px solid var(--line);background:var(--card);padding:14px;text-align:center;font-family:'Climate Crisis',Anton,sans-serif;font-size:.85rem;box-shadow:5px 5px 0 var(--line)}
+.novo>summary::-webkit-details-marker{display:none}
+.novo[open]>summary{background:#0b0b0b;color:#fff;margin-bottom:14px}
+/* texto pequeno: Anton, que continua legível */
+input::placeholder,textarea::placeholder,.ficha label,.data>span,.novo>summary{font-family:Anton,Impact,sans-serif!important;letter-spacing:.04em;font-size:1rem}
+.novo>summary{font-size:1.15rem;text-transform:uppercase}
+.ficha .opcao span{font-family:Anton,Impact,sans-serif;letter-spacing:.03em}
