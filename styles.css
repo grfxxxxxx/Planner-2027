@@ -830,20 +830,40 @@ form.ficha{flex-direction:column;align-items:stretch;gap:12px}
   margin-top: 16px;
 }
 
-/* caderno: aba Hoje */
-[data-tab='Hoje'] #app h2,[data-tab='Hoje'] .hero h1{font-family:Caveat,'Comic Sans MS',cursive;font-weight:700}
-[data-tab='Hoje'] #app h2{font-size:1.9rem;display:table;padding:2px 16px;background:#ffe27acc;color:#2b2a33;transform:rotate(-1.5deg);border-radius:3px 12px 4px 10px}
-[data-tab='Hoje'] #app h2:nth-of-type(3n+2){background:#b9ecd9cc;transform:rotate(1deg)}
-[data-tab='Hoje'] #app h2:nth-of-type(3n){background:#ffc9d6cc}
-[data-tab='Hoje'] #app>h2:first-child{background:none;color:inherit;padding:0;font-size:2.4rem}
-:root[data-tab='Hoje'] .hero{position:relative;overflow:visible;color:#2b2a33;background:repeating-linear-gradient(#fffdf3 0 27px,#b8d4ee 27px 28px);border-radius:4px;transform:rotate(-.6deg);box-shadow:3px 5px 0 #0002;margin-top:14px}
-[data-tab='Hoje'] .hero::before{content:'';position:absolute;top:-12px;left:38%;width:110px;height:26px;background:#e8d8a8b0;transform:rotate(-3deg)}
-[data-tab='Hoje'] .hero h1{font-size:6rem;line-height:1;margin:0;color:#2b2a33}
-[data-tab='Hoje'] .hero p{color:#2b2a33;font-family:'Patrick Hand',cursive;font-size:1.15rem}
-[data-tab='Hoje'] .hero .year i{background:#2b2a3322}
-[data-tab='Hoje'] .hero .year i.past{background:#2b2a33}
-[data-tab='Hoje'] .hero .year i.now{background:#ff7a3d}
-[data-tab='Hoje'] #app .box{border:2px solid var(--ink);border-radius:14px 6px 16px 5px;box-shadow:3px 4px 0 #0002}
+/* caderno: app todo */
+#app h1,#app h2{font-family:Caveat,'Comic Sans MS',cursive;font-weight:700}
+#app h2{font-size:1.9rem;display:table;padding:2px 16px;background:#ffe27acc;color:#2b2a33;transform:rotate(-1.5deg);border-radius:3px 12px 4px 10px}
+#app h2:nth-of-type(3n+2){background:#b9ecd9cc;transform:rotate(1deg)}
+#app h2:nth-of-type(3n){background:#ffc9d6cc}
+#app h1,[data-tab='Hoje'] #app>h2:first-child{background:none;color:inherit;padding:0;font-size:2.4rem}
+.hero{position:relative;overflow:visible;color:#2b2a33;background:repeating-linear-gradient(#fffdf3 0 27px,#b8d4ee 27px 28px);border-radius:4px;transform:rotate(-.6deg);box-shadow:3px 5px 0 #0002;margin-top:14px}
+.hero::before{content:'';position:absolute;top:-12px;left:38%;width:110px;height:26px;background:#e8d8a8b0;transform:rotate(-3deg)}
+.hero h1{font-size:6rem;line-height:1;margin:0;color:#2b2a33}
+.hero p{color:#2b2a33;font-family:'Patrick Hand',cursive;font-size:1.15rem}
+.hero .year i{background:#2b2a3322}
+.hero .year i.past{background:#2b2a33}
+.hero .year i.now{background:#ff7a3d}
+#app .box{border:2px solid var(--ink);border-radius:14px 6px 16px 5px;box-shadow:3px 4px 0 #0002}
+/* tudo despojado: letra de mão, traço torto, sombra de papel */
+body,button,input,select,textarea,.hero p{font-family:'Patrick Hand','Comic Sans MS',cursive!important}
+body{font-size:1.1rem}
+.seletor h2,#painel p,summary,.navmes b,.row b{font-family:Caveat,'Patrick Hand',cursive;font-size:1.3rem}
+#app h1{display:table;transform:rotate(-2deg);border-bottom:5px solid #ff7a3d;border-radius:0 0 60% 8px/0 0 10px 6px;font-size:3rem}
+.hero h1{border:0!important}
+button{border:2px solid var(--ink)!important;border-radius:14px 6px 16px 7px!important;box-shadow:2px 3px 0 #0003!important}
+button:nth-of-type(even){border-radius:7px 15px 6px 14px!important}
+button:active{transform:translate(2px,3px);box-shadow:none!important}
+input:not([type=checkbox]):not([type=radio]),select,textarea,.opcao span{border:2px solid var(--ink)!important;border-radius:6px 14px 7px 12px!important}
+.opcao input:checked+span{box-shadow:2px 3px 0 #0003}
+progress{border:2px solid var(--ink);border-radius:12px 5px 10px 6px;height:14px}
+#nav{border:2px solid var(--ink);border-radius:20px 12px 22px 10px;box-shadow:4px 5px 0 #0003}
+#nav button{border:0!important;box-shadow:none!important}
+.cal button,.grade button,.previsao button{box-shadow:none!important}
+.grade button,.previsao button{border:0!important}
+#app .box:nth-of-type(even){transform:rotate(.35deg)}
+#app .box:nth-of-type(odd){transform:rotate(-.35deg)}
+#app .box.mini,#app .box.previsao{transform:none}
+.seletor{border:2px solid var(--ink)}
 .carimbo{position:fixed;left:50%;top:40%;z-index:50;background:#ffe27a;color:#2b2a33;border:3px dashed #2b2a33;border-radius:18px;padding:16px 28px;font:700 2.4rem Caveat,cursive;pointer-events:none;transform:translate(-50%,-50%) rotate(-7deg);animation:carimbar 1.3s both}
 @keyframes carimbar{0%{opacity:0;scale:1.8}15%,80%{opacity:1;scale:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.carimbo{animation:none}}
