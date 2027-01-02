@@ -1003,7 +1003,6 @@ input::placeholder,textarea::placeholder,.ficha label,.data>span,.novo>summary{f
 #app h1,#app h2,[data-tab='Hoje'] #app>h2:first-child{text-align:center;margin-inline:auto!important}
 #app h1{display:block;width:100%}
 #app h2{display:table;min-width:min(100%,340px);max-width:100%;box-sizing:border-box}
-@media (min-width:900px){:root:not([data-tab='Semana']) #app{max-width:720px;margin-inline:auto}}
 #app>p,#app>h1+p,#app>progress+p{text-align:center}
 
 /* calmo: sem sombra e sem contorno branco */
@@ -1024,3 +1023,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid #ec0a8c!important;tran
 .ajuste{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .pilulas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #app input:not([type=checkbox]):not([type=radio]):not([type=file]),#app textarea,#app select,#app .data>button{box-shadow:none!important;border:0!important}
+
+.cols section{break-inside:avoid}
+.mostrador{touch-action:none;cursor:grab;user-select:none}
+.mostrador:active{cursor:grabbing}
+.mostrador i b{position:absolute;top:-19px;left:-18px;width:38px;height:38px;border-radius:50%;background:#ec0a8c55;border:2px solid #ec0a8c;box-sizing:border-box}
+.mostrador i{pointer-events:none}
+.seletor .dica{display:block;text-align:center;justify-content:center;margin:0 0 10px}

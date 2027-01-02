@@ -1128,7 +1128,7 @@ const colunas = (p) => {
   box.className = 'cols';
   let s;
   for (const e of kids.slice(i)) {
-    if (e.tagName == 'DETAILS') {
+    if (e.classList.contains('mais')) {
       p.insertBefore(box, e);
       colunas(e);
       return;
@@ -1230,7 +1230,7 @@ const V = {
     habitosProntos() +
     tarefas() +
     escola() +
-    `<details ${S.more ? 'open' : ''}><summary>Mais do seu dia</summary>${sono() + suplementos() + rotina() + humor() + sequencias() + dica()}</details>`,
+    `<details class="mais" ${S.more ? 'open' : ''}><summary>Mais do seu dia</summary>${sono() + suplementos() + rotina() + humor() + sequencias() + dica()}</details>`,
   Semana: () => B.Semana() + mesNumeros() + revisao(),
   Metas: () => B.Metas(),
   Dinheiro: () => B.Dinheiro() + dinheiroMes() + lancar() + relatorio() + gastos(),
@@ -1262,7 +1262,7 @@ function draw() {
   rolaSaldo();
   sair();
   pintarFundo();
-  if (wide.matches && tab == 'Semana') colunas($('#app'));
+  if (wide.matches) colunas($('#app'));
   colarAdesivos();
   cor();
 }

@@ -210,14 +210,14 @@ function abrirRelogio(inicial, pronto) {
     ).join('');
     const giro = modo == 'h' ? (h % 12) * 30 : m * 6, tam = modo == 'h' && (h == 0 || h > 12) ? 26 : 41;
     d.innerHTML = `<div class="visor"><button type="button" data-modo="h" class="${modo == 'h' ? 'p' : ''}">${dois(h)}</button><b>:</b><button type="button" data-modo="m" class="${modo == 'm' ? 'p' : ''}">${dois(m)}</button></div>
-<div class="mostrador"><i style="height:${tam}%;rotate:${giro}deg"></i>${nums}</div>${modo == 'm' ? '<div class="ajuste"><button type="button" data-soma="-1">− 1 min</button><button type="button" data-soma="1">+ 1 min</button></div>' : ''}<p><button type="button" data-cancela>Cancelar</button> <button type="button" class="p" data-ok>OK</button></p>`;
+<p class="dica">Arraste o ponteiro ${modo == 'h' ? 'até a hora' : 'até os minutos'}</p><div class="mostrador"><i style="height:${tam}%;rotate:${giro}deg"><b></b></i>${nums}</div>${modo == 'm' ? '<div class="ajuste"><button type="button" data-soma="-1">− 1 min</button><button type="button" data-soma="1">+ 1 min</button></div>' : ''}<p><button type="button" data-cancela>Cancelar</button> <button type="button" class="p" data-ok>OK</button></p>`;
   };
   d.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     e.stopPropagation();
     if (b.dataset.modo) modo = b.dataset.modo;
-    if (b.dataset.v != null) {
+    if (b.dataset.v != null && e.detail == 0) {
       if (modo == 'h') {
         h = +b.dataset.v;
         modo = 'm';
@@ -230,6 +230,33 @@ function abrirRelogio(inicial, pronto) {
       return d.remove();
     }
     desenhar();
+  };
+  // arrastar o ponteiro: o ângulo escolhe o número; perto do centro são as horas de dentro
+  d.onpointerdown = (e) => {
+    const area = e.target.closest('.mostrador')?.getBoundingClientRect();
+    if (!area) return;
+    e.preventDefault();
+    const apontar = (p) => {
+      const x = p.clientX - area.left - area.width / 2, y = p.clientY - area.top - area.height / 2;
+      const volta = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1;
+      if (modo == 'm') m = Math.round(volta * 60) % 60;
+      else {
+        const i = Math.round(volta * 12) % 12, dentro = Math.hypot(x, y) < area.width * 0.335;
+        h = dentro ? (i ? i + 12 : 0) : i || 12;
+      }
+      desenhar();
+    };
+    const soltar = () => {
+      removeEventListener('pointermove', apontar);
+      removeEventListener('pointerup', soltar);
+      removeEventListener('pointercancel', soltar);
+      if (modo == 'h') modo = 'm';
+      desenhar();
+    };
+    addEventListener('pointermove', apontar);
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
+    apontar(e);
   };
   d.oncancel = () => d.remove();
   desenhar();
